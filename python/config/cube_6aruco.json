@@ -1,0 +1,107 @@
+{
+  "defaultMarkerSizeMm": 20.0,
+  "markers": [
+    {
+      "markerId": 0,
+      "unvPosition": [
+        0.05,
+        0.0,
+        0.05
+      ],
+      "normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 11,
+      "description": ""
+    },
+    {
+      "markerId": 1,
+      "unvPosition": [
+        0.1,
+        0.05,
+        0.05
+      ],
+      "normal": [
+        1.0,
+        0.0,
+        0.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 14,
+      "description": ""
+    },
+    {
+      "markerId": 2,
+      "unvPosition": [
+        0.05,
+        0.1,
+        0.05
+      ],
+      "normal": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 16,
+      "description": ""
+    },
+    {
+      "markerId": 3,
+      "unvPosition": [
+        0.0,
+        0.05,
+        0.05
+      ],
+      "normal": [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 13,
+      "description": ""
+    },
+    {
+      "markerId": 4,
+      "unvPosition": [
+        0.05,
+        0.05,
+        0.1
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 22,
+      "description": ""
+    },
+    {
+      "markerId": 5,
+      "unvPosition": [
+        0.05,
+        0.05,
+        0.0
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "rollDeg": 0.0,
+      "markerSizeMm": 20.0,
+      "nodeId": 5,
+      "description": ""
+    }
+  ]
+}
