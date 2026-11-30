@@ -386,9 +386,15 @@ namespace EyeLab.Probes
     /// </summary>
     public sealed class MarkCross : MonoBehaviour
     {
-        Transform m_Space, m_Cross, m_Grid;
+        Transform m_Space, m_Cross, m_Grid, m_Ring;
         Material m_Mat;
-        bool m_Placed, m_Wanted, m_GridWanted;
+        bool m_Placed, m_Wanted, m_GridWanted, m_RingWanted;
+
+        /// <summary>0.5.009: the ring that shows which A40 point to tap in a calibration: radius and line width (metres).
+        /// Neighbouring saddles are 40 mm apart, so a 15 mm ring marks one point even with the SDK display's ~8 mm error.</summary>
+        public const float RingRadius = 0.015f, RingLine = 0.0025f;
+
+        bool Shown => m_Wanted || m_GridWanted || m_RingWanted;
         float m_Gap, m_Arm, m_Line, m_Depth;
 
         public string ShaderName { get; private set; } = "none";
@@ -416,6 +422,12 @@ namespace EyeLab.Probes
             grid.GetComponent<MeshRenderer>().sharedMaterial = m.m_Mat;
             grid.SetActive(false);
             m.m_Grid = grid.transform;
+            var ring = new GameObject("ring", typeof(MeshFilter), typeof(MeshRenderer));
+            ring.transform.SetParent(go.transform, false);
+            ring.GetComponent<MeshFilter>().sharedMesh = Ring(RingRadius, RingLine, 64);
+            ring.GetComponent<MeshRenderer>().sharedMaterial = m.m_Mat;
+            ring.SetActive(false);
+            m.m_Ring = ring.transform;
             go.SetActive(false);
             return m;
         }
@@ -443,6 +455,35 @@ namespace EyeLab.Probes
             return mesh;
         }
 
+        /// <summary>A flat annulus in the local x, y plane, both sides drawn.</summary>
+        static Mesh Ring(float radius, float line, int segments)
+        {
+            var v = new List<Vector3>();
+            var t = new List<int>();
+            float r0 = radius - line / 2f, r1 = radius + line / 2f;
+            for (int i = 0; i < segments; i++)
+            {
+                float a = 2f * Mathf.PI * i / segments;
+                var dir = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+                v.Add(dir * r0);
+                v.Add(dir * r1);
+            }
+            for (int i = 0; i < segments; i++)
+            {
+                int a = 2 * i, b = 2 * ((i + 1) % segments);
+                t.AddRange(new[] { a, b, a + 1, a + 1, b, b + 1 });   // one side
+                t.AddRange(new[] { a, a + 1, b, a + 1, b + 1, b });   // the other
+            }
+            var mesh = new Mesh { name = "mark ring" };
+            mesh.SetVertices(v);
+            mesh.SetTriangles(t, 0);
+            var white = new Color[v.Count];
+            for (int i = 0; i < white.Length; i++) white[i] = Color.white;
+            mesh.colors = white;
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
         static readonly int[] BoxFaces = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
 
         static void Box(List<Vector3> v, List<int> t, Vector3 centre, Vector3 size)
@@ -460,7 +501,7 @@ namespace EyeLab.Probes
             m_Wanted = model.HasValue;
             if (model.HasValue) m_Cross.localPosition = new Vector3(model.Value.x, -model.Value.y, model.Value.z);   // F, as PoseOverlay
             m_Cross.gameObject.SetActive(m_Wanted);
-            gameObject.SetActive((m_Wanted || m_GridWanted) && m_Placed);
+            gameObject.SetActive(Shown && m_Placed);
         }
 
         /// <summary>0.5.002: a crosshair on every point (model frame, OpenCV-handed metres) at once, for the calibration
@@ -477,7 +518,16 @@ namespace EyeLab.Probes
                 mf.sharedMesh = Build(m_Gap, m_Arm, m_Line, m_Depth, at);
             }
             m_Grid.gameObject.SetActive(m_GridWanted);
-            gameObject.SetActive((m_Wanted || m_GridWanted) && m_Placed);
+            gameObject.SetActive(Shown && m_Placed);
+        }
+
+        /// <summary>0.5.009: a ring around one point (model frame, OpenCV-handed metres) to show where to look; null hides it.</summary>
+        public void SetRing(Vector3? model)
+        {
+            m_RingWanted = model.HasValue;
+            if (model.HasValue) m_Ring.localPosition = new Vector3(model.Value.x, -model.Value.y, model.Value.z);   // F
+            m_Ring.gameObject.SetActive(m_RingWanted);
+            gameObject.SetActive(Shown && m_Placed);
         }
 
         /// <summary>The sheet's pose in tracking space (Unity-handed), from the latest trusted Eye pose.</summary>
@@ -487,7 +537,7 @@ namespace EyeLab.Probes
             Quaternion q = m_Space != null ? m_Space.rotation * rotation : rotation;
             transform.SetPositionAndRotation(p, q);
             m_Placed = true;
-            if ((m_Wanted || m_GridWanted) && !gameObject.activeSelf) gameObject.SetActive(true);
+            if (Shown && !gameObject.activeSelf) gameObject.SetActive(true);
         }
 
         void OnDestroy()

@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.008<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.009<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -22,6 +22,9 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
 
 ### Changed
 
+- (0.5.009) Beam Pro participant calibration: six A40 points (the centre one dropped), all left-eye taps before
+  the right-eye ones, and a green ring on the tracked sheet around the point to tap. Jack rated the 30 Nov 7-point
+  calibration out of focus and out of position: its up/down error was not a shift and a scale (T7.0 §14.12).
 - (0.5.008) Beam Pro participant calibration on seven A40 points (corners, middles, one near the centre),
   left then right eye, crosshair at ±5° by ±3° and the centre, one distance (40 cm): in T01-T03 every target was hit
   within 4° of the display centre, where the old taps (±8°, ±4°, one point) never put the crosshair (T7.0 §14.11).

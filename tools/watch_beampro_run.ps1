@@ -4,19 +4,24 @@ Waits for the next Beam Pro probe run and pulls it, file by file, into python/be
 Used by an agent as a background job: it costs nothing while it waits, and the agent is woken when it exits.
 It only touches the EyeLab app's own storage (AGENTS.md, Unity). Exit 0 = run pulled, 2 = timed out.
 
-  powershell -File tools/watch_beampro_run.ps1 -Port 35833 [-Ip 192.168.1.14] [-TimeoutMin 30]
+  powershell -File tools/watch_beampro_run.ps1 -Port 35833 [-Ip 192.168.1.14] [-TimeoutMin 30] [-Local <folder>]
+
+-Local: where run folders go (default python/beampro_runs/BeamProRuns; the campaign GUI reads
+python/campaign_runs/runs/BeamProRuns).
 #>
 param(
     [Parameter(Mandatory = $true)][int]$Port,
     [string]$Ip = "192.168.1.14",
     [int]$TimeoutMin = 30,
-    [int]$PollS = 10
+    [int]$PollS = 10,
+    [string]$Local = ""
 )
 $ErrorActionPreference = "Continue"
 $adb = "$env:ProgramFiles\Unity\Hub\Editor\6000.4.5f1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK\platform-tools\adb.exe"
 $dev = "${Ip}:$Port"
 $remote = "/sdcard/Android/data/it.univpm.eyelab/files/BeamProRuns"
-$local = Join-Path $PSScriptRoot "..\python\beampro_runs\BeamProRuns"
+$local = if ($Local) { $Local } else { Join-Path $PSScriptRoot "..\python\beampro_runs\BeamProRuns" }
+New-Item -ItemType Directory -Force $local | Out-Null
 $known = @(Get-ChildItem $local -Directory | ForEach-Object Name)
 $deadline = (Get-Date).AddMinutes($TimeoutMin)
 

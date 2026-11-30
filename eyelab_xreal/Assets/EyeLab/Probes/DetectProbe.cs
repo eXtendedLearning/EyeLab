@@ -385,6 +385,8 @@ namespace EyeLab.Probes
         /// right, middle, left) and one near the centre, each with the crosshair where that point appears when looking at the
         /// middle of the sheet (±5 by ±3 degrees, the centre at 0, 0), at the hitting distance. A display model has no
         /// depth term (eye positions are the SDK's), so one distance is enough.
+        /// 0.5.009 (Jack, 30 Nov): the centre point is gone (six points), and all six are tapped with the left eye before
+        /// any with the right, so the participant closes each eye once instead of switching at every point.
         /// </summary>
         public static readonly PcalPoint[] PcalPoints =
         {
@@ -394,7 +396,6 @@ namespace EyeLab.Probes
             new PcalPoint(20, "bottom right", "the bottom right pair", new Vector2(5f, -3f)),
             new PcalPoint(18, "bottom middle", "the bottom middle pair", new Vector2(0f, -3f)),
             new PcalPoint(16, "bottom left", "the bottom left pair", new Vector2(-5f, -3f)),
-            new PcalPoint(8, "centre", "the middle pair of the second row", new Vector2(0f, 0f)),
         };
 
         /// <summary>"p3_L": point 3 (1-based), left eye.</summary>
@@ -420,27 +421,28 @@ namespace EyeLab.Probes
 
         public static List<CueStep> PcalCues()
         {
+            int n = PcalPoints.Length;
             var c = new List<CueStep>
             {
-                new CueStep("s_ready", "Calibration. The A40 sheet flat on the glass. Seven points where two black squares touch, " +
-                                       "each with the left eye, then the right eye. Put the crosshair centre on the point and tap the screen.", 14f,
-                            "A40 flat: 7 square pairs, left eye then right eye", ticks: true),
+                new CueStep("s_ready", $"Calibration. The A40 sheet flat on the glass. {n} points where two black squares touch: all of them " +
+                                       "with the left eye, then all of them with the right eye. A green ring on the sheet shows the point. " +
+                                       "Put the crosshair centre on it and tap the screen.", 14f,
+                            $"A40 flat: {n} square pairs, all left eye, then all right eye", ticks: true),
                 new CueStep("p_place", "Stand where you hit from, bent over the sheet at about forty centimetres, as when hitting.", 10f,
                             "Sheet at about 40 cm, as when hitting", ticks: true),
             };
-            for (int k = 1; k <= PcalPoints.Length; k++)
-            {
-                PcalPoint pt = PcalPoints[k - 1];
-                foreach (string eye in new[] { "L", "R" })
+            foreach (string eye in new[] { "L", "R" })
+                for (int k = 1; k <= n; k++)
                 {
+                    PcalPoint pt = PcalPoints[k - 1];
                     string name = eye == "L" ? "Left" : "Right", other = eye == "L" ? "right" : "left";
-                    string say = k == 1 && eye == "L"
-                        ? $"{pt.Say}. Left eye: close your right eye. Move your head until the crosshair centre is where the two squares touch, then tap."
-                        : eye == "L" ? $"{pt.Say}. Left eye." : $"Same point. Right eye: close your left eye.";
+                    string say = k == 1
+                        ? $"{name} eye: close your {other} eye and keep it closed. {pt.Say}, in the green ring. Move your head until the " +
+                          "crosshair centre is where the two squares touch, then tap."
+                        : $"{pt.Say}.";
                     c.Add(new CueStep($"p{k}_{eye}", say, SpaamTapTimeout,
-                                      $"{pt.Name.ToUpperInvariant()} pair: {name.ToUpperInvariant()} eye ({other} closed), crosshair on it, TAP ({k}/{PcalPoints.Length})"));
+                                      $"{name.ToUpperInvariant()} eye ({other} closed): {pt.Name.ToUpperInvariant()} pair, crosshair on it, TAP ({k}/{n})"));
                 }
-            }
             c.Add(new CueStep(FitStep, "Fitting your eyes. The result is on the screen.", 8f, "Fitting: see the Beam Pro screen"));
             c.AddRange(PcalCheckCues());
             return c;
@@ -784,12 +786,16 @@ namespace EyeLab.Probes
                 m_OverlayOn = CheckStep(stepId);
                 if (!m_OverlayOn) m_Overlay?.Hide();
                 if (m_Variant == "pcal" || m_Variant == "pcheck") m_Mark?.SetPoints(m_OverlayOn ? m_GridCv : null);
+                bool tapPoint = false;
                 if (m_Variant == "pcal" && PcalStep(stepId, out int pk, out _) && m_SaddlesCv.TryGetValue(PcalPoints[pk - 1].Saddle, out Vector3 sv))
                 {
                     // 0.5.008: this step's point; the tap takes the median of the last 2 s, so the previous point's samples go
                     if (sv != m_CalPointCv) m_BoardCentres.Clear();
                     m_CalPointCv = sv;
+                    tapPoint = true;
                 }
+                m_RingOn = tapPoint;   // 0.5.009: a ring on the sheet around the point to tap, while the sheet is tracked
+                if (m_Variant == "pcal") m_Mark?.SetRing(tapPoint ? m_CalPointCv : (Vector3?)null);
                 if (stepId == FitStep) { if (m_Variant == "pcal") PcalFit(); else Fit(); }
             }
             if (m_Cross == null) return;
@@ -1245,6 +1251,7 @@ namespace EyeLab.Probes
         // ---- 0.5.002: participant calibration on A40 (pcal) and its check (pcheck) ---------------------------------
 
         Vector3 m_CalPointCv = new Vector3(-0.08f, 0.06f, 0f);   // A40 grid saddle 1 (sheet frame), from Resources/campaign/sheets/A40
+        bool m_RingOn;
         Vector3 CalPointUnity => new Vector3(m_CalPointCv.x, -m_CalPointCv.y, m_CalPointCv.z);   // F applied
         readonly List<Vector3> m_GridCv = new List<Vector3>();
         readonly Dictionary<int, Vector3> m_SaddlesCv = new Dictionary<int, Vector3>();
@@ -1433,12 +1440,14 @@ namespace EyeLab.Probes
                 m_BoardCentres.Add((d.CamTs, wP + wQ * (m_Variant == "pcal" ? CalPointUnity : BoardCentreUnity)));
                 if (m_BoardCentres.Count > 200) m_BoardCentres.RemoveRange(0, m_BoardCentres.Count - 200);
             }
-            if (m_Overlay == null || !d.Accepted || !d.HeadOk || d.Mode == "off" || !m_OverlayOn) return;
+            bool ringOnly = m_RingOn && !m_OverlayOn;   // 0.5.009: a pcal tap step places only the ring
+            if (m_Overlay == null || !d.Accepted || !d.HeadOk || d.Mode == "off" || !(m_OverlayOn || m_RingOn)) return;
             PoseOverlay.CvToUnity(d.R.R0, d.R.R1, d.R.R2, d.R.T0, d.R.T1, d.R.T2, out Vector3 camP, out Quaternion camQ);
             PoseOverlay.NativeHeadToUnity(d.Head, out Vector3 headP, out Quaternion headQ);
             PoseOverlay.InHead(m_RgbFromHead, camP, camQ, out Vector3 inP, out Quaternion inQ);
             PoseOverlay.Chain(headP, headQ, m_Offset, inP, inQ, out Vector3 p, out Quaternion q);
             if (PlanFor(m_Variant, m_Step).Mode == "off") return;   // the step changed to off while this frame ran
+            if (ringOnly) { m_Mark?.Place(p, q); return; }
             if (m_Variant == "mark") m_Mark?.Place(p, q);
             else
             {
