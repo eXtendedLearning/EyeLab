@@ -424,12 +424,13 @@ namespace EyeLab.Probes
             int n = PcalPoints.Length;
             var c = new List<CueStep>
             {
-                new CueStep("s_ready", $"Calibration. The A40 sheet flat on the glass. {n} points where two black squares touch: all of them " +
-                                       "with the left eye, then all of them with the right eye. A green ring on the sheet shows the point. " +
-                                       "Put the crosshair centre on it and tap the screen.", 14f,
-                            $"A40 flat: {n} square pairs, all left eye, then all right eye", ticks: true),
-                new CueStep("p_place", "Stand where you hit from, bent over the sheet at about forty centimetres, as when hitting.", 10f,
-                            "Sheet at about 40 cm, as when hitting", ticks: true),
+                new CueStep("s_ready", $"Calibration. The A40 sheet upright in front of you, its centre at eye height. {n} points where two " +
+                                       "black squares touch: all of them with the left eye, then all of them with the right eye. A green ring " +
+                                       "on the sheet shows the point. Put the crosshair centre on it and tap the screen.", 16f,
+                            $"A40 UPRIGHT, centre at eye height: {n} square pairs, all left eye, then all right eye", ticks: true),
+                new CueStep("p_place", "Face the sheet squarely at about forty centimetres, your eyes level with its centre. The Beam Pro " +
+                                       "screen shows the sheet's tilt to your line of sight: keep it under ten degrees.", 12f,
+                            "Face the sheet at about 40 cm, tilt under 10 deg", ticks: true),
             };
             foreach (string eye in new[] { "L", "R" })
                 for (int k = 1; k <= n; k++)
@@ -444,22 +445,34 @@ namespace EyeLab.Probes
                                       $"{name.ToUpperInvariant()} eye ({other} closed): {pt.Name.ToUpperInvariant()} pair, crosshair on it, TAP ({k}/{n})"));
                 }
             c.Add(new CueStep(FitStep, "Fitting your eyes. The result is on the screen.", 8f, "Fitting: see the Beam Pro screen"));
+            // 0.5.010 (Jack): a hand adjustment per eye of the fitted model, on the whole grid
+            foreach (string eye in new[] { "L", "R" })
+            {
+                string name = eye == "L" ? "Left" : "Right", other = eye == "L" ? "right" : "left";
+                c.Add(new CueStep(AdjustPrefix + eye, $"Fine adjustment, {name.ToLowerInvariant()} eye. Close your {other} eye. If the green " +
+                                                      "crosshairs are off the points, move them with the buttons on the screen. Press done when they sit.",
+                                  AdjustTimeout, $"{name.ToUpperInvariant()} eye ({other} closed): move the grid with the buttons, DONE"));
+            }
             c.AddRange(PcalCheckCues());
             return c;
         }
+
+        public const string AdjustPrefix = "adj_";
+        const float AdjustTimeout = 240f;
 
         public static List<CueStep> PcheckCues()
         {
             var c = new List<CueStep>
             {
-                new CueStep("s_ready", "Calibration check. The A40 sheet flat on the glass. The crosshairs use your saved calibration.", 8f,
-                            "A40 flat on the glass", ticks: true),
+                new CueStep("s_ready", "Calibration check. The A40 sheet upright in front of you, its centre at eye height. The crosshairs " +
+                                       "use your saved calibration.", 8f, "A40 upright, centre at eye height", ticks: true),
             };
             c.AddRange(PcalCheckCues());
             return c;
         }
 
-        static bool CheckStep(string id) => id != null && (id.StartsWith("l_") || (id.Length > 1 && id[0] == 'c' && char.IsDigit(id[1])));
+        static bool CheckStep(string id) => id != null && (id.StartsWith("l_") || id.StartsWith(AdjustPrefix) ||
+                                                            (id.Length > 1 && id[0] == 'c' && char.IsDigit(id[1])));
 
         /// <summary>A tap step's eye and crosshair position: "d60_L_3" gives ("L", position 3); chk_L the left eye's centre.</summary>
         public static bool SpaamStep(string stepId, out string eye, out Vector2 deg)
@@ -766,6 +779,7 @@ namespace EyeLab.Probes
                 ProbeClocks.MonoNs.ToString(ci), Time.frameCount.ToString(ci), f(hp.x), f(hp.y), f(hp.z), f(hq.x), f(hq.y), f(hq.z), f(hq.w),
                 BoardAgeMs.ToString("F0", ci), ok ? f(pe.x) : "", ok ? f(pe.y) : "", ok ? f(pe.z) : "", nb.ToString(ci)));
             CuePlayer.Log(p.m_Run, "tap", p.m_Step + ":" + p.m_Taps.ToString(ci));
+            if (p.m_Variant == "pcal") CuePlayer.Log(p.m_Run, "sheet_tilt", p.m_Step + ":" + SheetTiltDeg.ToString("F1", ci));
             CuePlayer.Ensure().SkipStep();
         }
 
@@ -797,6 +811,7 @@ namespace EyeLab.Probes
                 m_RingOn = tapPoint;   // 0.5.009: a ring on the sheet around the point to tap, while the sheet is tracked
                 if (m_Variant == "pcal") m_Mark?.SetRing(tapPoint ? m_CalPointCv : (Vector3?)null);
                 if (stepId == FitStep) { if (m_Variant == "pcal") PcalFit(); else Fit(); }
+                if (m_Variant == "pcal" && stepId.StartsWith(AdjustPrefix) && m_RoundL != null && m_RoundR != null && m_Mode != "round") SetMode("round");
             }
             if (m_Cross == null) return;
             if (SpaamStep(stepId, out string eye, out Vector2 deg)) m_Cross.Show(eye, deg);
@@ -1305,6 +1320,93 @@ namespace EyeLab.Probes
             }
         }
 
+        float m_TiltDeg;
+        long m_TiltNs;
+        double[] m_FitL, m_FitR;   // the fit before any hand adjustment
+        bool m_AdjustFine = true;
+        string m_PcalSource = "", m_PcalFitText = "";
+
+        /// <summary>0.5.010: the sheet's tilt to the line of sight (deg) from a pose of the last second; -1 when none.</summary>
+        public static float SheetTiltDeg => s_Active == null || s_Active.m_TiltNs == 0 || ProbeClocks.MonoNs - s_Active.m_TiltNs > 1_000_000_000L
+            ? -1f : s_Active.m_TiltDeg;
+
+        public static bool AdjustFine => s_Active == null || s_Active.m_AdjustFine;
+        public static void ToggleAdjustFine() { if (s_Active != null) s_Active.m_AdjustFine = !s_Active.m_AdjustFine; }
+
+        static bool AdjustEye(out DetectProbe p, out string eye, out double[] c, out double[] fit)
+        {
+            p = s_Active;
+            eye = "";
+            c = fit = null;
+            if (p == null || p.m_Variant != "pcal" || p.m_Step == null || !p.m_Step.StartsWith(AdjustPrefix)) return false;
+            eye = p.m_Step.Substring(AdjustPrefix.Length);
+            c = eye == "L" ? p.m_RoundL : p.m_RoundR;
+            fit = eye == "L" ? p.m_FitL : p.m_FitR;
+            return c != null && fit != null;
+        }
+
+        /// <summary>0.5.010: moves this adjust step's eye drawing by (dx, dy) steps right and up, or scales it by ds steps
+        /// (+ = larger). A step is 0.05 deg and 0.25 % fine, 0.2 deg and 1 % coarse. The model is changed in place (the warp
+        /// reads it every frame).</summary>
+        public static void Adjust(int dx, int dy, int ds, string label)
+        {
+            if (!AdjustEye(out DetectProbe p, out string eye, out double[] c, out _)) return;
+            double deg = p.m_AdjustFine ? 0.05 : 0.2, pct = p.m_AdjustFine ? 0.25 : 1.0;
+            c[4] -= dx * deg * Math.PI / 180;   // uv = (... - p) / s: a larger p draws further left / down
+            c[5] -= dy * deg * Math.PI / 180;
+            if (ds != 0) c[3] /= Math.Pow(1 + pct / 100, ds);   // a larger s draws smaller
+            p.AdjustChanged(label);
+        }
+
+        public static void AdjustReset()
+        {
+            if (!AdjustEye(out DetectProbe p, out _, out double[] c, out double[] fit)) return;
+            Array.Copy(fit, c, c.Length);
+            p.AdjustChanged("reset");
+        }
+
+        public static void AdjustDone()
+        {
+            DetectProbe p = s_Active;
+            if (p == null || p.m_Step == null || !p.m_Step.StartsWith(AdjustPrefix) || Time.realtimeSinceStartup - p.m_StepStart < 0.4f) return;
+            if (AdjustEye(out _, out string eye, out double[] c, out _))
+                p.m_Run.Meta("pcal_adjust_" + eye, EyeModel.Mm(c) + "; " + AdjustOf(eye));
+            CuePlayer.Log(p.m_Run, "adjust_done", p.m_Step);
+            CuePlayer.Ensure().SkipStep();
+        }
+
+        /// <summary>How far the hand adjustment has moved an eye from its fit, for the screen and the log.</summary>
+        static string AdjustOf(string eye)
+        {
+            DetectProbe p = s_Active;
+            double[] c = eye == "L" ? p?.m_RoundL : p?.m_RoundR, fit = eye == "L" ? p?.m_FitL : p?.m_FitR;
+            if (c == null || fit == null) return "no fit";
+            double rx = -(c[4] - fit[4]) * 180 / Math.PI, uy = -(c[5] - fit[5]) * 180 / Math.PI, sc = (fit[3] / c[3] - 1) * 100;
+            return string.Format(CultureInfo.InvariantCulture, "hand: right {0:+0.00;-0.00} deg, up {1:+0.00;-0.00} deg, size {2:+0.00;-0.00} %", rx, uy, sc);
+        }
+
+        /// <summary>The adjust step's line for the Beam Pro screen.</summary>
+        public static string AdjustText
+        {
+            get
+            {
+                if (!AdjustEye(out DetectProbe p, out string eye, out _, out _)) return "No fitted model to adjust: DONE";
+                return (eye == "L" ? "LEFT" : "RIGHT") + " eye " + AdjustOf(eye) + "   |   step " + (p.m_AdjustFine ? "fine 0.05 deg, 0.25 %" : "coarse 0.2 deg, 1 %");
+            }
+        }
+
+        void AdjustChanged(string label)
+        {
+            CuePlayer.Log(m_Run, "adjust", m_Step + ":" + label + ":" + (m_AdjustFine ? "fine" : "coarse"));
+            if (PcalResult != null && m_RoundL != null && m_RoundR != null)
+            {
+                EyeModel.Fill(PcalResult, m_RoundL, m_RoundR);
+                PcalResult.source = m_PcalSource + "; L " + AdjustOf("L") + ", R " + AdjustOf("R");
+            }
+            PcalText = m_PcalFitText + "\nLeft " + AdjustOf("L") + "\nRight " + AdjustOf("R");
+            CalText = PcalText;
+        }
+
         /// <summary>This round's taps only, per eye (a person's own model; the device pool is left alone).</summary>
         void PcalFit()
         {
@@ -1319,12 +1421,15 @@ namespace EyeLab.Probes
             m_Run.Meta("pcal_L", $"{EyeModel.Mm(m_RoundL)}; {l.Count} taps; leave-one-out median {ll.ToString("F2", ci)} mm; SDK median {sl.ToString("F2", ci)} mm");
             m_Run.Meta("pcal_R", $"{EyeModel.Mm(m_RoundR)}; {r.Count} taps; leave-one-out median {lr.ToString("F2", ci)} mm; SDK median {sr.ToString("F2", ci)} mm");
             PcalTaps = new List<EyeModel.Tap>(m_RoundTaps);
+            m_FitL = m_RoundL != null ? (double[])m_RoundL.Clone() : null;
+            m_FitR = m_RoundR != null ? (double[])m_RoundR.Clone() : null;
+            m_PcalSource = $"pcal {Path.GetFileName(m_Run.Dir)} on A40 upright, {PcalPoints.Length} saddles";
             if (m_RoundL != null && m_RoundR != null)
             {
                 var s = new EyeModel.Saved
                 {
                     left_taps = l.Count, right_taps = r.Count, wearings = 1, left_loo_mm = (float)ll, right_loo_mm = (float)lr,
-                    source = $"pcal {Path.GetFileName(m_Run.Dir)} on A40, {PcalPoints.Length} saddles", camera = CameraName,
+                    source = m_PcalSource, camera = CameraName,
                 };
                 EyeModel.Fill(s, m_RoundL, m_RoundR);
                 PcalResult = s;
@@ -1336,6 +1441,7 @@ namespace EyeLab.Probes
                 PcalResult = null;
                 PcalText = $"Not enough taps with the sheet in view (left {l.Count}, right {r.Count}; 3 per eye needed): REDO";
             }
+            m_PcalFitText = PcalText;
             CalText = PcalText;
             m_Run.Meta("pcal_fit", PcalText.Replace("\n", " | "));
         }
@@ -1438,6 +1544,13 @@ namespace EyeLab.Probes
                 PoseOverlay.InHead(m_RgbFromHead, bP, bQ, out Vector3 biP, out Quaternion biQ);
                 PoseOverlay.Chain(bhP, bhQ, null, biP, biQ, out Vector3 wP, out Quaternion wQ);
                 m_BoardCentres.Add((d.CamTs, wP + wQ * (m_Variant == "pcal" ? CalPointUnity : BoardCentreUnity)));
+                if (m_Variant == "pcal")
+                {
+                    // 0.5.010: the angle between the sheet's normal and the line of sight to the point (0 = square on)
+                    float a = Vector3.Angle(wQ * Vector3.forward, wP + wQ * CalPointUnity - bhP);
+                    m_TiltDeg = a > 90f ? 180f - a : a;
+                    m_TiltNs = ProbeClocks.MonoNs;
+                }
                 if (m_BoardCentres.Count > 200) m_BoardCentres.RemoveRange(0, m_BoardCentres.Count - 200);
             }
             bool ringOnly = m_RingOn && !m_OverlayOn;   // 0.5.009: a pcal tap step places only the ring
