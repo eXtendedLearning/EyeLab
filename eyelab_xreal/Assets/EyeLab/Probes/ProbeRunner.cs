@@ -49,9 +49,9 @@ namespace EyeLab.Probes
         Text m_AlignOffset, m_AlignMode, m_AlignStepSize, m_AlignMinus, m_AlignPlus;
         bool m_AlignRun, m_AlignTurn = true, m_AlignFine;
         // T6.11 spaam run: one big tap button, "last tap bad", and the eye-check answers in chk_L
-        GameObject m_SpaamPage, m_SpaamTap, m_SpaamCheck, m_SpaamRate;
+        GameObject m_SpaamPage, m_SpaamTap, m_SpaamCheck, m_SpaamRate, m_SpaamAdjust;
         Text[] m_ModeLabels;
-        Text m_TapLabel;
+        Text m_TapLabel, m_AdjustStepLabel;
         Text m_SpaamInfo;
         bool m_SpaamRun;
         // Campaign 0.5 (T7.0): the trial set-up page and the page shown while a trial runs
@@ -177,9 +177,13 @@ namespace EyeLab.Probes
                 string s = DetectProbe.ActiveStep;
                 bool check = s == "chk_L";
                 bool rate = s.StartsWith("l_") || (s.Length > 1 && s[0] == 'c' && char.IsDigit(s[1]));
+                bool adjust = s.StartsWith(DetectProbe.AdjustPrefix);
                 if (m_SpaamCheck.activeSelf != check) m_SpaamCheck.SetActive(check);
                 if (m_SpaamRate.activeSelf != rate) m_SpaamRate.SetActive(rate);
-                if (m_SpaamTap.activeSelf != (!check && !rate)) m_SpaamTap.SetActive(!check && !rate);
+                if (m_SpaamAdjust.activeSelf != adjust) m_SpaamAdjust.SetActive(adjust);
+                if (m_SpaamTap.activeSelf != (!check && !rate && !adjust)) m_SpaamTap.SetActive(!check && !rate && !adjust);
+                string stepSize = DetectProbe.AdjustFine ? "Step: FINE (tap for coarse)" : "Step: COARSE (tap for fine)";
+                if (m_AdjustStepLabel.text != stepSize) m_AdjustStepLabel.text = stepSize;
                 double age = DetectProbe.BoardAgeMs;
                 string mode = DetectProbe.ActiveMode;
                 string[] names = DetectProbe.ActiveVariant == "pcal" || DetectProbe.ActiveVariant == "pcheck" ? PersonModeNames : ModeNames;
@@ -191,9 +195,14 @@ namespace EyeLab.Probes
                 }
                 string tapText = DetectProbe.ActiveVariant == "camcal" ? "NEXT: tap when set" : "ALIGNED: tap anywhere here";
                 if (m_TapLabel.text != tapText) m_TapLabel.text = tapText;
+                float tilt = DetectProbe.SheetTiltDeg;
+                bool tapping = DetectProbe.ActiveVariant == "pcal" && (s == "p_place" || (s.Length > 1 && s[0] == 'p' && char.IsDigit(s[1])));
                 m_SpaamInfo.text = (age < 0 ? "Board not seen yet" : age < 500 ? "Board seen" : $"Board last seen {age / 1000:F1} s ago") + "   |   " + s +
                                    (mode.Length > 0 ? "   |   drawn with: " + mode : "") +
-                                   (DetectProbe.CalText.Length > 0 ? "\n" + DetectProbe.CalText : "");
+                                   (tapping ? "\n" + (tilt < 0 ? "Sheet tilt: not seen" : $"Sheet tilt to your line of sight: {tilt:F0} deg" +
+                                                                                         (tilt <= 10f ? "  (good)" : "  (face the sheet more squarely)")) : "") +
+                                   (adjust ? "\n" + DetectProbe.AdjustText : "") +
+                                   (DetectProbe.CalText.Length > 0 && !adjust ? "\n" + DetectProbe.CalText : "");
             }
             if (!m_AlignRun || m_AlignPage == null) return;
             string step = DetectProbe.ActiveStep;
@@ -720,10 +729,27 @@ namespace EyeLab.Probes
                 string answer = DetectProbe.OverlayAnswers[i];
                 AddAction(font, char.ToUpperInvariant(answer[0]) + answer.Substring(1), () => DetectProbe.Rate(answer), colors[i], m_SpaamRate);
             }
+            // 0.5.010: the hand adjustment of one eye's model (pcal adj_L / adj_R)
+            Color blue = new Color(0.1f, 0.25f, 0.45f, 0.9f), grey = new Color(0.22f, 0.22f, 0.25f, 0.9f);
+            m_SpaamAdjust = Sub(m_SpaamPage.transform);
+            m_SpaamAdjust.GetComponent<LayoutElement>().flexibleHeight = 6;
+            Transform a1 = Row(m_SpaamAdjust.transform);
+            m_AdjustStepLabel = AddAction(font, "", DetectProbe.ToggleAdjustFine, grey, a1);
+            AddAction(font, "Reset to fit", DetectProbe.AdjustReset, new Color(0.45f, 0.1f, 0.1f, 0.9f), a1);
+            Transform a2 = Row(m_SpaamAdjust.transform);
+            AddAction(font, "Left", () => DetectProbe.Adjust(-1, 0, 0, "left"), blue, a2);
+            AddAction(font, "Up", () => DetectProbe.Adjust(0, 1, 0, "up"), blue, a2);
+            AddAction(font, "Down", () => DetectProbe.Adjust(0, -1, 0, "down"), blue, a2);
+            AddAction(font, "Right", () => DetectProbe.Adjust(1, 0, 0, "right"), blue, a2);
+            Transform a3 = Row(m_SpaamAdjust.transform);
+            AddAction(font, "Smaller", () => DetectProbe.Adjust(0, 0, -1, "smaller"), blue, a3);
+            AddAction(font, "Larger", () => DetectProbe.Adjust(0, 0, 1, "larger"), blue, a3);
+            AddAction(font, "DONE", DetectProbe.AdjustDone, new Color(0.12f, 0.3f, 0.15f, 0.9f), m_SpaamAdjust);
             Transform bad = Sub(m_SpaamPage.transform).transform;
             AddAction(font, "Last tap was bad", DetectProbe.BadTap, new Color(0.45f, 0.1f, 0.1f, 0.9f), bad);
             m_SpaamCheck.SetActive(false);
             m_SpaamRate.SetActive(false);
+            m_SpaamAdjust.SetActive(false);
         }
 
         // ------------------------------------------------------------------ campaign 0.5 (T7.0 C6)
@@ -846,7 +872,7 @@ namespace EyeLab.Probes
             Transform r1 = Row(m_CalPage.transform);
             AddAction(font, "Participant -", () => { Campaign.SetParticipant(-1); RefreshCal(); }, grey, r1);
             AddAction(font, "Participant +", () => { Campaign.SetParticipant(+1); RefreshCal(); }, grey, r1);
-            AddAction(font, "NEW CALIBRATION on A40, 7 points  (about 4 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
+            AddAction(font, "NEW CALIBRATION on A40 upright, 6 points + adjust  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
             AddAction(font, "LOAD + CHECK saved calibration  (2 min)", () =>
             {
                 if (m_Busy) return;
@@ -891,7 +917,8 @@ namespace EyeLab.Probes
             if (m_ChoiceLabel != null)
                 m_ChoiceLabel.text = "AR display for " + Campaign.ParticipantId + ": " + (pool ? "DEVICE POOL (tap for personal)" : "PERSONAL calibration (tap for device pool)");
             m_CalInfo.text = "Participant " + Campaign.ParticipantId + "\n" + PersonCal.Describe(pt) + (pool ? "  |  AR uses the device pool" : "") +
-                             "\nA40 flat on the glass. NEW: crosshair taps on 7 square pairs (corners, middles, centre) at about 40 cm, then a check on the whole sheet.";
+                             "\nA40 upright in front of you, centre at eye height. NEW: crosshair taps on 6 square pairs (corners, middles), " +
+                             "all left eye then all right eye, at about 40 cm; a hand adjustment per eye; a check on the whole sheet.";
         }
 
         void RefreshCalResult()
