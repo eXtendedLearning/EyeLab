@@ -376,6 +376,8 @@ namespace EyeLab.Probes
             if (s == null) return Name(participant) + ": no calibration";
             string when = DateTime.TryParse(s.saved_utc, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out DateTime d)
                 ? d.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) : s.saved_utc;
+            if (s.model != null && s.model.StartsWith("trim"))   // 0.5.015
+                return Name(participant) + ": saved " + when + ", " + s.model;
             return string.Format(CultureInfo.InvariantCulture, "{0}: saved {1}, {2}+{3} taps, fresh-tap error L {4:F1} mm, R {5:F1} mm",
                                  Name(participant), when, s.left_taps, s.right_taps, s.left_loo_mm, s.right_loo_mm);
         }

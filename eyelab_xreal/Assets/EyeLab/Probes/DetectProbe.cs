@@ -435,6 +435,51 @@ namespace EyeLab.Probes
             return c;
         }
 
+        /// <summary>0.5.015: the participant's variants on the calibration page: pcal (new calibration on C40), pcheck (load and
+        /// check), ptrim (hand trim of the current AR display on A40, no taps) and pvis (the visual test on A40).</summary>
+        public static bool PersonVariant(string v) => v == "pcal" || v == "pcheck" || v == "ptrim" || v == "pvis";
+
+        static List<CueStep> A40CheckCues() => new List<CueStep>
+        {
+            new CueStep("c35_place", "Look at the A 40 sheet from about thirty five centimetres. A green crosshair should sit on every " +
+                                     "corner where two black squares touch, and green bars on the four big markers.", 12f, "A40 at about 35 cm", ticks: true),
+            new CueStep("c35", "Switch between S D K and the A R display on the screen, look with both eyes, and rate each.", 30f,
+                        "35 cm: switch, look, RATE each"),
+        };
+
+        /// <summary>0.5.015 (Jack, 1 Dec): the visual test of the session's step 4: A40 upright, the grid drawn with the
+        /// participant's AR display (device pool, or the personal calibration when one is saved and chosen).</summary>
+        public static List<CueStep> PvisCues()
+        {
+            var c = new List<CueStep>
+            {
+                new CueStep("s_ready", "Visual test. The A 40 sheet upright in front of you, its centre at eye height. The crosshairs use " +
+                                       "your A R display.", 8f, "A40 upright, centre at eye height", ticks: true),
+            };
+            c.AddRange(A40CheckCues());
+            return c;
+        }
+
+        /// <summary>0.5.015 (Jack, 1 Dec): the manual branch of the visual test: the per-eye hand trim of the participant's
+        /// current AR display on A40, no taps, then the check; saved as the participant's calibration from the result page.</summary>
+        public static List<CueStep> PtrimCues()
+        {
+            var c = new List<CueStep>
+            {
+                new CueStep("s_ready", "Trim. The A 40 sheet upright in front of you, its centre at eye height, at about thirty five " +
+                                       "centimetres. One eye at a time.", 10f, "A40 upright, centre at eye height, about 35 cm", ticks: true),
+            };
+            foreach (string eye in new[] { "L", "R" })
+            {
+                string name = eye == "L" ? "Left" : "Right", other = eye == "L" ? "right" : "left";
+                c.Add(new CueStep(AdjustPrefix + eye, $"{name} eye. Close your {other} eye. If the green crosshairs are off the corners, " +
+                                                      "move them with the buttons on the screen. Press done when they sit.",
+                                  AdjustTimeout, $"{name.ToUpperInvariant()} eye ({other} closed): move the grid with the buttons, DONE"));
+            }
+            c.AddRange(A40CheckCues());
+            return c;
+        }
+
         public const string AdjustPrefix = "adj_";
         const float AdjustTimeout = 240f;
 
@@ -472,7 +517,7 @@ namespace EyeLab.Probes
             stepId = stepId ?? "";
             if (variant == "spaam") return new Plan("roi", 1, NiceRoi, "board25");
             if (variant == "mark") return new Plan("roi", 1, NiceRoi, MarkTarget);   // campaign 0.5: the F40 frame of every sheet
-            if (variant == "pcal" || variant == "pcheck") return new Plan("roi", 1, NiceRoi, MarkTarget);   // 0.5.002: calibration on A40
+            if (PersonVariant(variant)) return new Plan("roi", 1, NiceRoi, MarkTarget);   // 0.5.002: calibration on A40 (C40 from 0.5.013)
             if (variant == "camcal") return new Plan("full", 2, 0, "board25");   // full frames: the board goes to the edges, tilted
             if (variant == "eyecal" || variant == "eyecheck")
                 return new Plan("roi", 1, NiceRoi, stepId.StartsWith("l_") ? "plate_L" : "board25");
@@ -772,15 +817,16 @@ namespace EyeLab.Probes
         void SpaamOnStep(string stepId)
         {
             m_StepStart = Time.realtimeSinceStartup;
-            if (m_Variant == "eyecal" || m_Variant == "eyecheck" || m_Variant == "pcal" || m_Variant == "pcheck")
+            if (m_Variant == "eyecal" || m_Variant == "eyecheck" || PersonVariant(m_Variant))
             {
                 m_OverlayOn = CheckStep(stepId);
                 if (!m_OverlayOn) m_Overlay?.Hide();
-                if (m_Variant == "pcal" || m_Variant == "pcheck") m_Mark?.SetPoints(m_OverlayOn ? m_GridCv : null);
+                if (PersonVariant(m_Variant)) m_Mark?.SetPoints(m_OverlayOn ? m_GridCv : null);
                 // 0.5.013: no ring around the point to tap (0.5.009-0.5.012): C40 has one printed centre
                 m_RingOn = false;
                 if (stepId == FitStep) { if (m_Variant == "pcal") PcalFit(); else Fit(); }
-                if (m_Variant == "pcal" && stepId.StartsWith(AdjustPrefix) && m_RoundL != null && m_RoundR != null && m_Mode != "round") SetMode("round");
+                if ((m_Variant == "pcal" || m_Variant == "ptrim") && stepId.StartsWith(AdjustPrefix) && m_RoundL != null && m_RoundR != null &&
+                    m_Mode != "round") SetMode("round");
             }
             if (m_Cross == null) return;
             if (SpaamStep(stepId, out string eye, out Vector2 deg)) m_Cross.Show(eye, deg);
@@ -816,7 +862,7 @@ namespace EyeLab.Probes
             var go = new GameObject("EyeLab DetectProbe");
             var p = go.AddComponent<DetectProbe>();
             p.m_Run = run;
-            p.m_Variant = Array.IndexOf(new[] { "budget", "lean", "overlay", "align", "spaam", "eyecal", "eyecheck", "camcal", "mark", "pcal", "pcheck" }, variant) >= 0 ? variant : "detect";
+            p.m_Variant = Array.IndexOf(new[] { "budget", "lean", "overlay", "align", "spaam", "eyecal", "eyecheck", "camcal", "mark", "pcal", "pcheck", "ptrim", "pvis" }, variant) >= 0 ? variant : "detect";
             run.Meta("variant", p.m_Variant);
             string info;
             try { info = ArucoNative.Info(); }
@@ -844,7 +890,7 @@ namespace EyeLab.Probes
             // Part 1: bench on the pushed frames, on a worker thread so the glasses keep drawing.
             // 0.5.004: the bench (T6.6 parity/timing, about 15 s) is skipped for the campaign variants, and while it runs
             // the glasses show nothing: the waiting is on the Beam Pro screen only.
-            bool campaignVariant = p.m_Variant == "mark" || p.m_Variant == "pcal" || p.m_Variant == "pcheck";
+            bool campaignVariant = p.m_Variant == "mark" || PersonVariant(p.m_Variant);
             if (campaignVariant)
             {
                 status("Loading...");
@@ -869,7 +915,7 @@ namespace EyeLab.Probes
 
             // Part 2: live on the Eye.
             p.StartLive();
-            bool pcal = p.m_Variant == "pcal" || p.m_Variant == "pcheck";
+            bool pcal = PersonVariant(p.m_Variant);
             if (p.m_Variant == "eyecal" || p.m_Variant == "eyecheck" || p.m_Variant == "mark" || pcal) p.StartEyeModel();
             if (p.m_Variant == "mark") p.StartMark();
             if (pcal) p.StartPcal();
@@ -884,7 +930,8 @@ namespace EyeLab.Probes
                                   $"; real point: {real}; head pose = Unity camera at the tap");
             }
             float nextStatus = 0f;
-            List<CueStep> cues = p.m_Variant == "pcal" ? PcalCues() : p.m_Variant == "pcheck" ? PcheckCues() : p.m_Variant == "mark" ? Campaign.Cues() : p.m_Variant == "camcal" ? CamcalCues() : p.m_Variant == "eyecal" ? EyecalCues() : p.m_Variant == "eyecheck" ? EyecheckCues() : p.m_Variant == "spaam" ? SpaamCues() : p.m_Variant == "align" ? AlignCues() : p.m_Variant == "overlay" ? OverlayCues() : p.m_Variant == "lean" ? LeanCues()
+            List<CueStep> cues = p.m_Variant == "pcal" ? PcalCues() : p.m_Variant == "pcheck" ? PcheckCues() :
+                               p.m_Variant == "ptrim" ? PtrimCues() : p.m_Variant == "pvis" ? PvisCues() : p.m_Variant == "mark" ? Campaign.Cues() : p.m_Variant == "camcal" ? CamcalCues() : p.m_Variant == "eyecal" ? EyecalCues() : p.m_Variant == "eyecheck" ? EyecheckCues() : p.m_Variant == "spaam" ? SpaamCues() : p.m_Variant == "align" ? AlignCues() : p.m_Variant == "overlay" ? OverlayCues() : p.m_Variant == "lean" ? LeanCues()
                                : p.m_Variant == "budget" ? BudgetCues() : DetectCues();
             s_Active = p;
             yield return CuePlayer.Ensure().Play(run, cues, (text, left, frac, counter) =>
@@ -1176,7 +1223,7 @@ namespace EyeLab.Probes
 
         /// <summary>The variants that draw the pose in the glasses.</summary>
         bool Drawn => m_Variant == "overlay" || m_Variant == "align" || m_Variant == "eyecal" || m_Variant == "eyecheck" || m_Variant == "mark" ||
-                      m_Variant == "pcal" || m_Variant == "pcheck";
+                      PersonVariant(m_Variant);
 
         /// <summary>The board rule (12+ markers trusted) applies to every variant from T6.9 on; T6.11 run 1 lacked it.</summary>
         bool BoardRule => Drawn || m_Variant == "spaam" || m_Variant == "camcal";
@@ -1249,7 +1296,8 @@ namespace EyeLab.Probes
         {
             Campaign.Reload();
             // 0.5.013: C40's crosshair centre (point 1) and its check points; A40's saddle 8 and grid if C40 is missing
-            Campaign.Sheet c40 = Campaign.LoadSheet(PcalSheet);
+            bool onA40 = m_Variant == "ptrim" || m_Variant == "pvis";   // 0.5.015: the visual test and the trim use A40's corners
+            Campaign.Sheet c40 = onA40 ? null : Campaign.LoadSheet(PcalSheet);
             string where;
             if (c40?.points != null && c40.points.Length > 0)
             {
@@ -1274,7 +1322,7 @@ namespace EyeLab.Probes
                         m_SaddlesCv[s.id] = v;
                         if (s.id == PcalSaddle) m_CalPointCv = v;
                     }
-                where = $"{PcalSheet} MISSING: A40 saddle {PcalSaddle}; check on {m_GridCv.Count} saddles";
+                where = onA40 ? $"A40; check on {m_GridCv.Count} saddles" : $"{PcalSheet} MISSING: A40 saddle {PcalSaddle}; check on {m_GridCv.Count} saddles";
             }
             var ci = CultureInfo.InvariantCulture;
             m_Run.Meta("pcal_point_m", $"{m_CalPointCv.x.ToString("R", ci)} {m_CalPointCv.y.ToString("R", ci)} 0 ({where}); " +
@@ -1289,6 +1337,44 @@ namespace EyeLab.Probes
                 m_RoundL = m_RoundR = null;
                 CalText = "New calibration for " + Campaign.ParticipantId + ": 2nd row middle pair, crosshair around the display, left eye then right eye";
                 SetMode("sdk");
+            }
+            else if (m_Variant == "ptrim" || m_Variant == "pvis")
+            {
+                // 0.5.015: the participant's AR display as the campaign draws it: the personal calibration when saved and
+                // chosen, else the device pool
+                int pt = Campaign.Current.participant;
+                bool person = !PersonCal.UsesPool(pt) && PersonCal.Load(pt, out m_RoundL, out m_RoundR);
+                string from = person ? "personal " + Campaign.ParticipantId : "device pool";
+                if (!person) { m_RoundL = m_AllL != null ? (double[])m_AllL.Clone() : null; m_RoundR = m_AllR != null ? (double[])m_AllR.Clone() : null; }
+                m_Run.Meta(m_Variant + "_from", from + ": L " + EyeModel.Mm(m_RoundL) + ", R " + EyeModel.Mm(m_RoundR));
+                if (m_Variant == "pvis")
+                {
+                    if (!person) m_RoundL = m_RoundR = null;   // the pool stays in its own slot
+                    CalText = "Visual test for " + Campaign.ParticipantId + ": AR display = " + from;
+                    SetMode(person ? "round" : m_AllL != null && m_AllR != null ? "all" : "sdk");
+                }
+                else
+                {
+                    PcalTaps = new List<EyeModel.Tap>();
+                    m_FitL = m_RoundL != null ? (double[])m_RoundL.Clone() : null;
+                    m_FitR = m_RoundR != null ? (double[])m_RoundR.Clone() : null;
+                    m_PcalSource = $"ptrim {Path.GetFileName(m_Run.Dir)} on A40 upright, hand trim of the {from}";
+                    if (m_RoundL != null && m_RoundR != null)
+                    {
+                        var s = new EyeModel.Saved { wearings = 1, source = m_PcalSource, camera = CameraName, model = "trim of the " + from };
+                        EyeModel.Fill(s, m_RoundL, m_RoundR);
+                        PcalResult = s;
+                        PcalText = "Hand trim of the " + from;
+                        SetMode("round");
+                    }
+                    else
+                    {
+                        PcalResult = null;
+                        PcalText = "No AR display to trim (no device pool on this Beam Pro): make a NEW CALIBRATION";
+                    }
+                    m_PcalFitText = PcalText;
+                    CalText = PcalText;
+                }
             }
             else
             {
@@ -1317,7 +1403,7 @@ namespace EyeLab.Probes
             p = s_Active;
             eye = "";
             c = fit = null;
-            if (p == null || p.m_Variant != "pcal" || p.m_Step == null || !p.m_Step.StartsWith(AdjustPrefix)) return false;
+            if (p == null || (p.m_Variant != "pcal" && p.m_Variant != "ptrim") || p.m_Step == null || !p.m_Step.StartsWith(AdjustPrefix)) return false;
             eye = p.m_Step.Substring(AdjustPrefix.Length);
             c = eye == "L" ? p.m_RoundL : p.m_RoundR;
             fit = eye == "L" ? p.m_FitL : p.m_FitR;
@@ -1330,11 +1416,18 @@ namespace EyeLab.Probes
         public static void Adjust(int dx, int dy, int ds, string label) => Adjust(dx, dy, ds, 0, label);
 
         /// <summary>0.5.011: dr steps of roll (+ = anticlockwise as the wearer sees it), 0.1 deg fine, 0.5 deg coarse.</summary>
-        public static void Adjust(int dx, int dy, int ds, int dr, string label)
+        public static void Adjust(int dx, int dy, int ds, int dr, string label) => Adjust(dx, dy, ds, dr, 0, 0, label);
+
+        /// <summary>0.5.015: dyaw / dpitch steps of the display image's yaw and pitch (+ = the right side / the top larger),
+        /// 0.5 deg fine, 2 deg coarse.</summary>
+        public static void Adjust(int dx, int dy, int ds, int dr, int dyaw, int dpitch, string label)
         {
             if (!AdjustEye(out DetectProbe p, out string eye, out double[] c, out _)) return;
             double deg = p.m_AdjustFine ? 0.05 : 0.2, pct = p.m_AdjustFine ? 0.25 : 1.0, rollDeg = p.m_AdjustFine ? 0.1 : 0.5;
+            double tiltDeg = p.m_AdjustFine ? 0.5 : 2.0;
             if (dr != 0 && c.Length > 6) c[6] += dr * rollDeg * Math.PI / 180;
+            if (dyaw != 0 && c.Length > 7) c[7] += dyaw * tiltDeg * Math.PI / 180;
+            if (dpitch != 0 && c.Length > 8) c[8] += dpitch * tiltDeg * Math.PI / 180;
             c[4] -= dx * deg * Math.PI / 180;   // uv = (... - p) / s: a larger p draws further left / down
             c[5] -= dy * deg * Math.PI / 180;
             if (ds != 0) c[3] /= Math.Pow(1 + pct / 100, ds);   // a larger s draws smaller
@@ -1366,8 +1459,10 @@ namespace EyeLab.Probes
             if (c == null || fit == null) return "no fit";
             double rx = -(c[4] - fit[4]) * 180 / Math.PI, uy = -(c[5] - fit[5]) * 180 / Math.PI, sc = (fit[3] / c[3] - 1) * 100;
             double ro = (EyeModel.Roll(c) - EyeModel.Roll(fit)) * 180 / Math.PI;
+            double ya = (EyeModel.Yaw(c) - EyeModel.Yaw(fit)) * 180 / Math.PI, pi = (EyeModel.Pitch(c) - EyeModel.Pitch(fit)) * 180 / Math.PI;
             return string.Format(CultureInfo.InvariantCulture, "hand: right {0:+0.00;-0.00} deg, up {1:+0.00;-0.00} deg, size {2:+0.00;-0.00} %, " +
-                                                               "turn {3:+0.0;-0.0} deg anticlockwise", rx, uy, sc, ro);
+                                                               "turn {3:+0.0;-0.0} deg anticlockwise, yaw {4:+0.0;-0.0} deg (right side larger), " +
+                                                               "pitch {5:+0.0;-0.0} deg (top larger)", rx, uy, sc, ro, ya, pi);
         }
 
         /// <summary>The adjust step's line for the Beam Pro screen.</summary>
@@ -1377,7 +1472,7 @@ namespace EyeLab.Probes
             {
                 if (!AdjustEye(out DetectProbe p, out string eye, out _, out _)) return "No fitted model to adjust: DONE";
                 return (eye == "L" ? "LEFT" : "RIGHT") + " eye " + AdjustOf(eye) + "\nstep " +
-                       (p.m_AdjustFine ? "fine 0.05 deg, 0.25 %, turn 0.1 deg" : "coarse 0.2 deg, 1 %, turn 0.5 deg");
+                       (p.m_AdjustFine ? "fine 0.05 deg, 0.25 %, turn 0.1 deg, yaw/pitch 0.5 deg" : "coarse 0.2 deg, 1 %, turn 0.5 deg, yaw/pitch 2 deg");
             }
         }
 
@@ -1551,7 +1646,7 @@ namespace EyeLab.Probes
             else
             {
                 m_Overlay.Show(d.Target, p, q, headP);
-                if (m_Variant == "pcal" || m_Variant == "pcheck") m_Mark?.Place(p, q);   // the grid's crosshairs
+                if (PersonVariant(m_Variant)) m_Mark?.Place(p, q);   // the grid's crosshairs
             }
             m_HasLast = true;
             m_LastTarget = d.Target;

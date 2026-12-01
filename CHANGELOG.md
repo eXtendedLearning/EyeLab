@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.014<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.015<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,13 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.015) Session with six sheets (P1 P2 M1-M4, M4 only if the clock is under 48 min after the fifth sheet):
+  typical 39 min, worst 58, promise 60 min, 65-min slots; Form B asked aloud by the experimenter (P after P2, M after
+  the last M), SSQ after on the Surface, Form C by e-mail. Beam Pro: VISUAL TEST and TRIM on A40 on the calibration
+  page (the trim starts from the participant's AR display, no taps); the per-eye trim gains yaw and pitch (a keystone
+  about the display centre; `EyeModel.Tilt`, `spaam.tilt`); saving a calibration sets the participant to personal.
+  Google Apps Script `tools/forms/eyelab_forms.gs` creates Forms A, B, C (T7.0 §14.17-14.18).
 
 - (0.5.014) Campaign session timed and shortened (T7.0 §14.17): Form A, glasses and ID, visual test on A40 (OK,
   calibrate on C40, or per-eye trim), T practice, P and M (order by ID parity), workload asked aloud at each sheet

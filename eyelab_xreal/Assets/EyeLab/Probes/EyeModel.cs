@@ -42,6 +42,7 @@ namespace EyeLab.Probes
             public float left_cx_mm, left_cy_mm, left_cz_mm, right_cx_mm, right_cy_mm, right_cz_mm;
             public float left_scale = 1, left_px_deg, left_py_deg, right_scale = 1, right_px_deg, right_py_deg;
             public float left_roll_deg, right_roll_deg;   // 0.5.011: hand trim only (the fit leaves it 0)
+            public float left_yaw_deg, left_pitch_deg, right_yaw_deg, right_pitch_deg;   // 0.5.015: hand trim only
             public int left_taps, right_taps, wearings;
             public float left_loo_mm, right_loo_mm;
             public float inv_d_per_m = (float)W;
@@ -57,9 +58,35 @@ namespace EyeLab.Probes
         public static readonly int[] Free = { 3, 4, 5 };
         /// <summary>0.5.011: a seventh parameter, the display's roll r (radians, + = the drawing turned anticlockwise as the
         /// wearer sees it), set by hand only: uv is turned by r about the display centre after the scale.</summary>
-        public static double[] Sdk() => new double[] { 0, 0, 0, 1, 0, 0, 0 };
+        public static double[] Sdk() => new double[] { 0, 0, 0, 1, 0, 0, 0, 0, 0 };
 
         public static double Roll(double[] c) => c != null && c.Length > 6 ? c[6] : 0;
+
+        /// <summary>0.5.015 (Jack, 1 Dec): an eighth and ninth parameter, the display image's yaw and pitch (radians), set by
+        /// hand only. The direction (u, v, 1) is turned about the eye by pitch (x axis) then yaw (y axis), and the image of
+        /// the display centre is subtracted again, so the centre stays where it is and only the sides change size:
+        /// + yaw = the right side of the drawing larger, the left smaller; + pitch = the top larger, the bottom smaller
+        /// (a keystone). Near the display centre it changes almost nothing: 2 deg moves a point 4 deg off the centre by
+        /// about 0.1 mm at 40 cm, a point 20 deg off by about 2 mm.</summary>
+        public static double Yaw(double[] c) => c != null && c.Length > 7 ? c[7] : 0;
+        public static double Pitch(double[] c) => c != null && c.Length > 8 ? c[8] : 0;
+
+        public static void Tilt(double yaw, double pitch, ref double u, ref double v)
+        {
+            Turn(yaw, pitch, u, v, out double x, out double y, out double z);
+            Turn(yaw, pitch, 0, 0, out double x0, out double y0, out double z0);
+            u = x / z - x0 / z0;
+            v = y / z - y0 / z0;
+        }
+
+        static void Turn(double yaw, double pitch, double u, double v, out double x, out double y, out double z)
+        {
+            double cb = Math.Cos(pitch), sb = Math.Sin(pitch), ca = Math.Cos(yaw), sa = Math.Sin(yaw);
+            double y1 = v * cb + sb, z1 = -v * sb + cb;   // pitch about x
+            x = u * ca + z1 * sa;                         // then yaw about y
+            y = y1;
+            z = -u * sa + z1 * ca;
+        }
 
         public static void Predict(double[] c, double px, double py, double pz, out double u, out double v)
         {
@@ -74,6 +101,8 @@ namespace EyeLab.Probes
                 u = cr * u0 - sr * v;
                 v = sr * u0 + cr * v;
             }
+            double ya = Yaw(c), pi = Pitch(c);
+            if (ya != 0 || pi != 0) Tilt(ya, pi, ref u, ref v);
         }
 
         /// <summary>Damped Gauss-Newton on the <see cref="Free"/> parameters. Null with fewer than 3 taps.</summary>
@@ -270,7 +299,9 @@ namespace EyeLab.Probes
             c == null ? "none" : string.Format(CultureInfo.InvariantCulture,
                 "centre ({0:+0.00;-0.00}, {1:+0.00;-0.00}) deg, scale {2:0.000}, eye ({3:+0.0;-0.0}, {4:+0.0;-0.0}, {5:+0.0;-0.0}) mm",
                 Deg(c[4]), Deg(c[5]), c[3], c[0] * 1000, c[1] * 1000, c[2] * 1000) +
-                (Roll(c) != 0 ? string.Format(CultureInfo.InvariantCulture, ", roll {0:+0.00;-0.00} deg", Roll(c) * 180 / Math.PI) : "");
+                (Roll(c) != 0 ? string.Format(CultureInfo.InvariantCulture, ", roll {0:+0.00;-0.00} deg", Roll(c) * 180 / Math.PI) : "") +
+                (Yaw(c) != 0 || Pitch(c) != 0 ? string.Format(CultureInfo.InvariantCulture, ", yaw {0:+0.0;-0.0} pitch {1:+0.0;-0.0} deg",
+                                                              Yaw(c) * 180 / Math.PI, Pitch(c) * 180 / Math.PI) : "");
 
         /// <summary>How far apart two models draw a point at 60 cm (mm, the largest over the middle and four points
         /// 10 cm off it).</summary>
@@ -292,9 +323,9 @@ namespace EyeLab.Probes
             double T(float deg) => Math.Tan(deg * Math.PI / 180);
             return eye == "L"
                 ? new double[] { s.left_cx_mm / 1000.0, s.left_cy_mm / 1000.0, s.left_cz_mm / 1000.0, s.left_scale, T(s.left_px_deg), T(s.left_py_deg),
-                                 s.left_roll_deg * Math.PI / 180 }
+                                 s.left_roll_deg * Math.PI / 180, s.left_yaw_deg * Math.PI / 180, s.left_pitch_deg * Math.PI / 180 }
                 : new double[] { s.right_cx_mm / 1000.0, s.right_cy_mm / 1000.0, s.right_cz_mm / 1000.0, s.right_scale, T(s.right_px_deg), T(s.right_py_deg),
-                                 s.right_roll_deg * Math.PI / 180 };
+                                 s.right_roll_deg * Math.PI / 180, s.right_yaw_deg * Math.PI / 180, s.right_pitch_deg * Math.PI / 180 };
         }
 
         /// <summary>Taps written to <paramref name="path"/> (replacing it) in the store's format.</summary>
@@ -317,6 +348,8 @@ namespace EyeLab.Probes
             s.left_scale = (float)l[3]; s.left_px_deg = (float)Deg(l[4]); s.left_py_deg = (float)Deg(l[5]);
             s.right_scale = (float)r[3]; s.right_px_deg = (float)Deg(r[4]); s.right_py_deg = (float)Deg(r[5]);
             s.left_roll_deg = (float)(Roll(l) * 180 / Math.PI); s.right_roll_deg = (float)(Roll(r) * 180 / Math.PI);
+            s.left_yaw_deg = (float)(Yaw(l) * 180 / Math.PI); s.left_pitch_deg = (float)(Pitch(l) * 180 / Math.PI);
+            s.right_yaw_deg = (float)(Yaw(r) * 180 / Math.PI); s.right_pitch_deg = (float)(Pitch(r) * 180 / Math.PI);
         }
     }
 }

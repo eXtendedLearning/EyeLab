@@ -80,7 +80,8 @@ def pose_from_meta(s: str) -> Tuple[np.ndarray, np.ndarray, bool]:
 def predict(params: np.ndarray, P: np.ndarray) -> np.ndarray:
     """Display coordinates (u, v) = tan of the crosshair direction at which points ``P`` (N x 3, SDK eye frame) are
     seen aligned, for the model ``params`` (C in metres, w = 1/D, s, px, py in tan units; an optional eighth, the
-    display's roll in radians, + = anticlockwise as the wearer sees it, set by hand on the device from 0.5.011)."""
+    display's roll in radians, + = anticlockwise as the wearer sees it, set by hand on the device from 0.5.011; an optional
+    ninth and tenth, the display image's yaw and pitch, 0.5.015, see ``tilt``)."""
     C, w, s, p = params[:3], params[3], params[4], params[5:7]
     P = np.atleast_2d(P)
     lam = (P[:, :2] - C[:2]) / (P[:, 2:3] - C[2])
@@ -90,7 +91,24 @@ def predict(params: np.ndarray, P: np.ndarray) -> np.ndarray:
     if r:
         c, sn = np.cos(r), np.sin(r)
         uv = np.stack([c * uv[:, 0] - sn * uv[:, 1], sn * uv[:, 0] + c * uv[:, 1]], axis=1)
+    yaw = float(params[8]) if len(params) > 8 else 0.0
+    pitch = float(params[9]) if len(params) > 9 else 0.0
+    if yaw or pitch:
+        uv = tilt(uv, yaw, pitch)
     return uv
+
+
+def tilt(uv: np.ndarray, yaw: float, pitch: float) -> np.ndarray:
+    """0.5.015: the display image's yaw and pitch (radians; ninth and tenth parameter, set by hand on the device): the
+    direction (u, v, 1) turned about the eye by pitch (x axis) then yaw (y axis), re-centred so the display centre stays
+    put. + yaw = the right side larger, + pitch = the top larger (EyeModel.Tilt on the device)."""
+    def turn(u, v):
+        cb, sb, ca, sa = np.cos(pitch), np.sin(pitch), np.cos(yaw), np.sin(yaw)
+        y1, z1 = v * cb + sb, -v * sb + cb
+        return u * ca + z1 * sa, y1, -u * sa + z1 * ca
+    x, y, z = turn(uv[:, 0], uv[:, 1])
+    x0, y0, z0 = turn(0.0, 0.0)
+    return np.stack([x / z - x0 / z0, y / z - y0 / z0], axis=1)
 
 
 SDK = np.array([0, 0, 0, 0.25, 1, 0, 0], float)

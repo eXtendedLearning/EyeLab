@@ -16,6 +16,7 @@ namespace EyeLab.Probes
         static readonly int E2W0 = Shader.PropertyToID("_EyeE2W0"), E2W1 = Shader.PropertyToID("_EyeE2W1");
         static readonly int M0 = Shader.PropertyToID("_EyeModel0"), M1 = Shader.PropertyToID("_EyeModel1");
         static readonly int D0 = Shader.PropertyToID("_EyeDisplay0"), D1 = Shader.PropertyToID("_EyeDisplay1");
+        static readonly int T0 = Shader.PropertyToID("_EyeTilt0"), T1 = Shader.PropertyToID("_EyeTilt1");   // 0.5.015
 
         Pose m_Left = new Pose(new Vector3(-0.0315f, 0f, 0f), Quaternion.identity);
         Pose m_Right = new Pose(new Vector3(0.0315f, 0f, 0f), Quaternion.identity);
@@ -72,6 +73,8 @@ namespace EyeLab.Probes
             Shader.SetGlobalVector(M1, V(Right));
             Shader.SetGlobalVector(D0, Display(Left));
             Shader.SetGlobalVector(D1, Display(Right));
+            Shader.SetGlobalVector(T0, Tilt(Left));
+            Shader.SetGlobalVector(T1, Tilt(Right));
         }
 
         static Vector4 V(double[] c) => c == null ? new Vector4(0f, 0f, 0f, (float)EyeModel.W)
@@ -81,5 +84,8 @@ namespace EyeLab.Probes
         /// is (0, 0, 1, 0).</summary>
         static Vector4 Display(double[] c) => c == null ? new Vector4(0f, 0f, 1f, 0f)
                                                          : new Vector4((float)c[4], (float)c[5], (float)c[3], (float)EyeModel.Roll(c));
+
+        /// <summary>0.5.015: the display image's yaw and pitch (radians), as (yaw, pitch, 0, 0).</summary>
+        static Vector4 Tilt(double[] c) => c == null ? Vector4.zero : new Vector4((float)EyeModel.Yaw(c), (float)EyeModel.Pitch(c), 0f, 0f);
     }
 }
