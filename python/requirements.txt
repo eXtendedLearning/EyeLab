@@ -18,6 +18,10 @@ pyuff>=1.0.0
 pandas>=1.3.0
 matplotlib>=3.4.0
 
+# Campaign reports and the experimenter's guide (python -m campaign report / guide)
+reportlab>=4.0
+segno>=1.5
+
 # Configuration file support
 pyyaml>=5.4.0
 
