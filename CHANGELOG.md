@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.013<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.014<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,12 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.014) Campaign session timed and shortened (T7.0 §14.17): Form A, glasses and ID, visual test on A40 (OK,
+  calibrate on C40, or per-eye trim), T practice, P and M (order by ID parity), workload asked aloud at each sheet
+  swap, Form B + C merged at the end with an experimenter section (posture, hitting angle, free hand); typical 31 min,
+  worst case 48 min: promise 50 min, 55-min slots (C6 had 65/70). Vertical chart `session_workflow.png`
+  (`python -m campaign flow`).
 
 - (0.5.013) Calibration sheet C40 (F40 frame, central crosshair 100 mm, rings 50 and 100 mm across; `python -m
   campaign c40`, `campaign_C40.pdf`): the participant calibration taps its centre, the check draws the centre and the

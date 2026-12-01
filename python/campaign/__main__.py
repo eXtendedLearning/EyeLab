@@ -1,4 +1,4 @@
-"""python -m campaign <command> (T7.0). Commands: sheets, c40, set, hits, summary, gui, watch."""
+"""python -m campaign <command> (T7.0). Commands: sheets, c40, flow, set, hits, summary, gui, watch."""
 from __future__ import annotations
 
 import argparse
@@ -73,6 +73,15 @@ def cmd_c40(a) -> int:
         out_pdf.mkdir(parents=True, exist_ok=True)
         S.write_pdf([S.render_c40(sh, a.dpi / 25.4)], out_pdf / "campaign_C40.pdf", a.dpi)
         print(out_pdf / "campaign_C40.pdf")
+    return 0
+
+
+def cmd_flow(a) -> int:
+    """The campaign session as a vertical flow chart with times (T7.0 §14.17)."""
+    from . import flow as F
+    out = F.draw(Path(a.out), a.dpi)
+    typ, worst, styp, sworst = F.totals()
+    print(f"{out} (+ .pdf): participant {typ:g} / {worst:g} min, slot {styp:g} / {sworst:g} min (typical / worst)")
     return 0
 
 
@@ -186,6 +195,9 @@ def main(argv=None) -> int:
     c.add_argument("--unity-dir", default=str(REPO / "eyelab_xreal" / "Assets" / "EyeLab" / "Probes" / "Resources" / "campaign" / "sheets"))
     c.add_argument("--dpi", type=int, default=600)
     c.add_argument("--no-pdf", action="store_true")
+    fl = sub.add_parser("flow", help="the session flow chart with times (T7.0 14.17)")
+    fl.add_argument("--out", default=str(REPO / "docs" / "campaign_printables" / "session_workflow.png"))
+    fl.add_argument("--dpi", type=int, default=200)
     st = sub.add_parser("set", help="add plate_A40 to the Beam Pro frame set (then adb push it)")
     st.add_argument("--calib", default=str(HERE.parent / "config" / "cameras" / "beampro_eye.json"))
     h = sub.add_parser("hits", help="hit positions from scans, photos or Eye frames of used sheets")
@@ -204,7 +216,7 @@ def main(argv=None) -> int:
     w = sub.add_parser("watch", help="analyse what is new in the data folder once, without the GUI")
     w.add_argument("--root", help="data folder (default python/campaign_runs)")
     a = ap.parse_args(argv)
-    return {"sheets": cmd_sheets, "c40": cmd_c40, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
+    return {"sheets": cmd_sheets, "c40": cmd_c40, "flow": cmd_flow, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
             "watch": cmd_watch}[a.cmd](a)
 
 
