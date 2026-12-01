@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.010<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.011<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -22,6 +22,10 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
 
 ### Changed
 
+- (0.5.011) Beam Pro participant calibration back to one point: A40's second row middle pair, the crosshair at the
+  four ±8°/±4° display positions, left eye then right eye, at 35 and 60 cm, sheet upright. The several-saddle
+  calibrations of 0.5.008-0.5.010 gave a grid out of focus. Calibration ring 50 % larger (22.5 mm). The hand trim can
+  turn each eye's drawing, a roll parameter saved with the calibration (T7.0 §14.14).
 - (0.5.010) Beam Pro participant calibration with the A40 upright in front of the eyes (square to the line of sight,
   centre at eye height), the sheet's tilt shown on the Beam Pro screen and logged per tap, and a hand adjustment per
   eye after the fit (shift and size of the display model, fine or coarse steps, saved with the calibration; T7.0 §14.13).

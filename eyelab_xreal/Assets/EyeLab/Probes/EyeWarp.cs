@@ -77,7 +77,9 @@ namespace EyeLab.Probes
         static Vector4 V(double[] c) => c == null ? new Vector4(0f, 0f, 0f, (float)EyeModel.W)
                                                   : new Vector4((float)c[0], (float)c[1], (float)c[2], (float)EyeModel.W);
 
-        /// <summary>The display's centre p (tan units) and scale s, as (p_x, p_y, s, 0); the SDK's is (0, 0, 1, 0).</summary>
-        static Vector4 Display(double[] c) => c == null ? new Vector4(0f, 0f, 1f, 0f) : new Vector4((float)c[4], (float)c[5], (float)c[3], 0f);
+        /// <summary>The display's centre p (tan units), scale s and roll r (radians, 0.5.011), as (p_x, p_y, s, r); the SDK's
+        /// is (0, 0, 1, 0).</summary>
+        static Vector4 Display(double[] c) => c == null ? new Vector4(0f, 0f, 1f, 0f)
+                                                         : new Vector4((float)c[4], (float)c[5], (float)c[3], (float)EyeModel.Roll(c));
     }
 }

@@ -196,7 +196,7 @@ namespace EyeLab.Probes
                 string tapText = DetectProbe.ActiveVariant == "camcal" ? "NEXT: tap when set" : "ALIGNED: tap anywhere here";
                 if (m_TapLabel.text != tapText) m_TapLabel.text = tapText;
                 float tilt = DetectProbe.SheetTiltDeg;
-                bool tapping = DetectProbe.ActiveVariant == "pcal" && (s == "p_place" || (s.Length > 1 && s[0] == 'p' && char.IsDigit(s[1])));
+                bool tapping = DetectProbe.ActiveVariant == "pcal" && s.Length > 1 && s[0] == 'd' && char.IsDigit(s[1]);
                 m_SpaamInfo.text = (age < 0 ? "Board not seen yet" : age < 500 ? "Board seen" : $"Board last seen {age / 1000:F1} s ago") + "   |   " + s +
                                    (mode.Length > 0 ? "   |   drawn with: " + mode : "") +
                                    (tapping ? "\n" + (tilt < 0 ? "Sheet tilt: not seen" : $"Sheet tilt to your line of sight: {tilt:F0} deg" +
@@ -744,6 +744,8 @@ namespace EyeLab.Probes
             Transform a3 = Row(m_SpaamAdjust.transform);
             AddAction(font, "Smaller", () => DetectProbe.Adjust(0, 0, -1, "smaller"), blue, a3);
             AddAction(font, "Larger", () => DetectProbe.Adjust(0, 0, 1, "larger"), blue, a3);
+            AddAction(font, "Turn anticlockwise", () => DetectProbe.Adjust(0, 0, 0, 1, "turn anticlockwise"), blue, a3);
+            AddAction(font, "Turn clockwise", () => DetectProbe.Adjust(0, 0, 0, -1, "turn clockwise"), blue, a3);
             AddAction(font, "DONE", DetectProbe.AdjustDone, new Color(0.12f, 0.3f, 0.15f, 0.9f), m_SpaamAdjust);
             Transform bad = Sub(m_SpaamPage.transform).transform;
             AddAction(font, "Last tap was bad", DetectProbe.BadTap, new Color(0.45f, 0.1f, 0.1f, 0.9f), bad);
@@ -872,7 +874,7 @@ namespace EyeLab.Probes
             Transform r1 = Row(m_CalPage.transform);
             AddAction(font, "Participant -", () => { Campaign.SetParticipant(-1); RefreshCal(); }, grey, r1);
             AddAction(font, "Participant +", () => { Campaign.SetParticipant(+1); RefreshCal(); }, grey, r1);
-            AddAction(font, "NEW CALIBRATION on A40 upright, 6 points + adjust  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
+            AddAction(font, "NEW CALIBRATION on A40 upright, 1 point, crosshair moving + trim  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
             AddAction(font, "LOAD + CHECK saved calibration  (2 min)", () =>
             {
                 if (m_Busy) return;
@@ -917,8 +919,8 @@ namespace EyeLab.Probes
             if (m_ChoiceLabel != null)
                 m_ChoiceLabel.text = "AR display for " + Campaign.ParticipantId + ": " + (pool ? "DEVICE POOL (tap for personal)" : "PERSONAL calibration (tap for device pool)");
             m_CalInfo.text = "Participant " + Campaign.ParticipantId + "\n" + PersonCal.Describe(pt) + (pool ? "  |  AR uses the device pool" : "") +
-                             "\nA40 upright in front of you, centre at eye height. NEW: crosshair taps on 6 square pairs (corners, middles), " +
-                             "all left eye then all right eye, at about 40 cm; a hand adjustment per eye; a check on the whole sheet.";
+                             "\nA40 upright in front of you, centre at eye height. NEW: the 2nd row middle pair, the crosshair at 4 places in " +
+                             "the display, left eye then right eye, at 35 and 60 cm; a hand trim per eye (shift, size, turn); a check on the whole sheet.";
         }
 
         void RefreshCalResult()
