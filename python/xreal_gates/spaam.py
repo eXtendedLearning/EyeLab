@@ -79,12 +79,18 @@ def pose_from_meta(s: str) -> Tuple[np.ndarray, np.ndarray, bool]:
 
 def predict(params: np.ndarray, P: np.ndarray) -> np.ndarray:
     """Display coordinates (u, v) = tan of the crosshair direction at which points ``P`` (N x 3, SDK eye frame) are
-    seen aligned, for the model ``params`` (C in metres, w = 1/D, s, px, py in tan units)."""
+    seen aligned, for the model ``params`` (C in metres, w = 1/D, s, px, py in tan units; an optional eighth, the
+    display's roll in radians, + = anticlockwise as the wearer sees it, set by hand on the device from 0.5.011)."""
     C, w, s, p = params[:3], params[3], params[4], params[5:7]
     P = np.atleast_2d(P)
     lam = (P[:, :2] - C[:2]) / (P[:, 2:3] - C[2])
     xd = w * C[:2] + (1 - w * C[2]) * lam
-    return (xd - p) / s
+    uv = (xd - p) / s
+    r = float(params[7]) if len(params) > 7 else 0.0
+    if r:
+        c, sn = np.cos(r), np.sin(r)
+        uv = np.stack([c * uv[:, 0] - sn * uv[:, 1], sn * uv[:, 0] + c * uv[:, 1]], axis=1)
+    return uv
 
 
 SDK = np.array([0, 0, 0, 0.25, 1, 0, 0], float)

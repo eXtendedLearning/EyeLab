@@ -391,8 +391,8 @@ namespace EyeLab.Probes
         bool m_Placed, m_Wanted, m_GridWanted, m_RingWanted;
 
         /// <summary>0.5.009: the ring that shows which A40 point to tap in a calibration: radius and line width (metres).
-        /// Neighbouring saddles are 40 mm apart, so a 15 mm ring marks one point even with the SDK display's ~8 mm error.</summary>
-        public const float RingRadius = 0.015f, RingLine = 0.0025f;
+        /// Neighbouring saddles are 40 mm apart; 0.5.011 (Jack): 50 % larger than 0.5.009's 15 mm.</summary>
+        public const float RingRadius = 0.0225f, RingLine = 0.0025f;
 
         bool Shown => m_Wanted || m_GridWanted || m_RingWanted;
         float m_Gap, m_Arm, m_Line, m_Depth;

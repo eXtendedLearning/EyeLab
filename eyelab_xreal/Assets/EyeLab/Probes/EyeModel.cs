@@ -41,6 +41,7 @@ namespace EyeLab.Probes
         {
             public float left_cx_mm, left_cy_mm, left_cz_mm, right_cx_mm, right_cy_mm, right_cz_mm;
             public float left_scale = 1, left_px_deg, left_py_deg, right_scale = 1, right_px_deg, right_py_deg;
+            public float left_roll_deg, right_roll_deg;   // 0.5.011: hand trim only (the fit leaves it 0)
             public int left_taps, right_taps, wearings;
             public float left_loo_mm, right_loo_mm;
             public float inv_d_per_m = (float)W;
@@ -54,7 +55,11 @@ namespace EyeLab.Probes
 
         /// <summary>The parameters fitted: s, p_x, p_y (T6.13); the eye centre stays the SDK's.</summary>
         public static readonly int[] Free = { 3, 4, 5 };
-        public static double[] Sdk() => new double[] { 0, 0, 0, 1, 0, 0 };
+        /// <summary>0.5.011: a seventh parameter, the display's roll r (radians, + = the drawing turned anticlockwise as the
+        /// wearer sees it), set by hand only: uv is turned by r about the display centre after the scale.</summary>
+        public static double[] Sdk() => new double[] { 0, 0, 0, 1, 0, 0, 0 };
+
+        public static double Roll(double[] c) => c != null && c.Length > 6 ? c[6] : 0;
 
         public static void Predict(double[] c, double px, double py, double pz, out double u, out double v)
         {
@@ -62,6 +67,13 @@ namespace EyeLab.Probes
             double k = 1 - W * c[2];
             u = (W * c[0] + k * (px - c[0]) / dz - c[4]) / c[3];
             v = (W * c[1] + k * (py - c[1]) / dz - c[5]) / c[3];
+            double r = Roll(c);
+            if (r != 0)
+            {
+                double cr = Math.Cos(r), sr = Math.Sin(r), u0 = u;
+                u = cr * u0 - sr * v;
+                v = sr * u0 + cr * v;
+            }
         }
 
         /// <summary>Damped Gauss-Newton on the <see cref="Free"/> parameters. Null with fewer than 3 taps.</summary>
@@ -257,7 +269,8 @@ namespace EyeLab.Probes
         public static string Mm(double[] c) =>
             c == null ? "none" : string.Format(CultureInfo.InvariantCulture,
                 "centre ({0:+0.00;-0.00}, {1:+0.00;-0.00}) deg, scale {2:0.000}, eye ({3:+0.0;-0.0}, {4:+0.0;-0.0}, {5:+0.0;-0.0}) mm",
-                Deg(c[4]), Deg(c[5]), c[3], c[0] * 1000, c[1] * 1000, c[2] * 1000);
+                Deg(c[4]), Deg(c[5]), c[3], c[0] * 1000, c[1] * 1000, c[2] * 1000) +
+                (Roll(c) != 0 ? string.Format(CultureInfo.InvariantCulture, ", roll {0:+0.00;-0.00} deg", Roll(c) * 180 / Math.PI) : "");
 
         /// <summary>How far apart two models draw a point at 60 cm (mm, the largest over the middle and four points
         /// 10 cm off it).</summary>
@@ -278,8 +291,10 @@ namespace EyeLab.Probes
         {
             double T(float deg) => Math.Tan(deg * Math.PI / 180);
             return eye == "L"
-                ? new double[] { s.left_cx_mm / 1000.0, s.left_cy_mm / 1000.0, s.left_cz_mm / 1000.0, s.left_scale, T(s.left_px_deg), T(s.left_py_deg) }
-                : new double[] { s.right_cx_mm / 1000.0, s.right_cy_mm / 1000.0, s.right_cz_mm / 1000.0, s.right_scale, T(s.right_px_deg), T(s.right_py_deg) };
+                ? new double[] { s.left_cx_mm / 1000.0, s.left_cy_mm / 1000.0, s.left_cz_mm / 1000.0, s.left_scale, T(s.left_px_deg), T(s.left_py_deg),
+                                 s.left_roll_deg * Math.PI / 180 }
+                : new double[] { s.right_cx_mm / 1000.0, s.right_cy_mm / 1000.0, s.right_cz_mm / 1000.0, s.right_scale, T(s.right_px_deg), T(s.right_py_deg),
+                                 s.right_roll_deg * Math.PI / 180 };
         }
 
         /// <summary>Taps written to <paramref name="path"/> (replacing it) in the store's format.</summary>
@@ -301,6 +316,7 @@ namespace EyeLab.Probes
             s.right_cx_mm = (float)(r[0] * 1000); s.right_cy_mm = (float)(r[1] * 1000); s.right_cz_mm = (float)(r[2] * 1000);
             s.left_scale = (float)l[3]; s.left_px_deg = (float)Deg(l[4]); s.left_py_deg = (float)Deg(l[5]);
             s.right_scale = (float)r[3]; s.right_px_deg = (float)Deg(r[4]); s.right_py_deg = (float)Deg(r[5]);
+            s.left_roll_deg = (float)(Roll(l) * 180 / Math.PI); s.right_roll_deg = (float)(Roll(r) * 180 / Math.PI);
         }
     }
 }

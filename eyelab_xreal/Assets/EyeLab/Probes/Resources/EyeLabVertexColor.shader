@@ -69,6 +69,8 @@ Shader "EyeLab/VertexColorUnlit"
                     {
                         float2 uv = m.w * m.xy + (1.0 - m.w * m.z) * (P.xy - m.xy) / dz;
                         uv = (uv - d.xy) / (d.z > 0.1 ? d.z : 1.0);
+                        float cr = cos(d.w), sr = sin(d.w);   // 0.5.011: the display's roll, set by hand
+                        uv = float2(cr * uv.x - sr * uv.y, sr * uv.x + cr * uv.y);
                         wpos = mul(e2w, float4(uv * P.z, P.z, 1.0));
                     }
                 }
