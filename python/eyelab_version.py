@@ -16,7 +16,7 @@ Stdlib only: the ``.bat`` launchers run this file directly
 import re
 import sys
 
-__version__ = "0.5.012"
+__version__ = "0.5.013"
 
 APP_NAME = "EyeLab"
 

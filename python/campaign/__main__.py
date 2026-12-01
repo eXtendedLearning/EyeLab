@@ -1,4 +1,4 @@
-"""python -m campaign <command> (T7.0). Commands: sheets, set, hits, summary, gui, watch."""
+"""python -m campaign <command> (T7.0). Commands: sheets, c40, set, hits, summary, gui, watch."""
 from __future__ import annotations
 
 import argparse
@@ -52,6 +52,27 @@ def cmd_sheets(a) -> int:
         if sel:
             S.write_pdf([S.render(sh, ppm) for sh in sel], out_pdf / f"campaign_{kind}.pdf", a.dpi)
             print(f"campaign_{kind}.pdf: {sel[0].name}-{sel[-1].name} ({len(sel)} pages)")
+    return 0
+
+
+def cmd_c40(a) -> int:
+    """C40, the calibration crosshair sheet (0.5.013): its JSON for the analysis and the Beam Pro, and its PDF."""
+    from . import sheets as S
+    sh = S.sheet_c40()
+    errs = S.c40_check(sh)
+    if errs:
+        print("\n".join(errs))
+        return 1
+    d = S.c40_json(sh)
+    for out in (Path(a.json_dir), Path(a.unity_dir)):
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "C40.json").write_text(json.dumps(d, indent=1), encoding="utf-8")
+        print(out / "C40.json")
+    if not a.no_pdf:
+        out_pdf = Path(a.pdf_dir)
+        out_pdf.mkdir(parents=True, exist_ok=True)
+        S.write_pdf([S.render_c40(sh, a.dpi / 25.4)], out_pdf / "campaign_C40.pdf", a.dpi)
+        print(out_pdf / "campaign_C40.pdf")
     return 0
 
 
@@ -159,6 +180,12 @@ def main(argv=None) -> int:
     s.add_argument("--print", nargs="*", default=["T:1-9", "P:11-27", "M:41-81"],
                    help="kind:first-end(exclusive) to put in the PDFs")
     s.add_argument("--no-pdf", action="store_true")
+    c = sub.add_parser("c40", help="the C40 calibration crosshair sheet: JSON (analysis and Beam Pro) and PDF")
+    c.add_argument("--pdf-dir", default=str(REPO / "docs" / "campaign_printables"))
+    c.add_argument("--json-dir", default=str(HERE.parent / "config" / "campaign" / "sheets"))
+    c.add_argument("--unity-dir", default=str(REPO / "eyelab_xreal" / "Assets" / "EyeLab" / "Probes" / "Resources" / "campaign" / "sheets"))
+    c.add_argument("--dpi", type=int, default=600)
+    c.add_argument("--no-pdf", action="store_true")
     st = sub.add_parser("set", help="add plate_A40 to the Beam Pro frame set (then adb push it)")
     st.add_argument("--calib", default=str(HERE.parent / "config" / "cameras" / "beampro_eye.json"))
     h = sub.add_parser("hits", help="hit positions from scans, photos or Eye frames of used sheets")
@@ -177,7 +204,7 @@ def main(argv=None) -> int:
     w = sub.add_parser("watch", help="analyse what is new in the data folder once, without the GUI")
     w.add_argument("--root", help="data folder (default python/campaign_runs)")
     a = ap.parse_args(argv)
-    return {"sheets": cmd_sheets, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
+    return {"sheets": cmd_sheets, "c40": cmd_c40, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
             "watch": cmd_watch}[a.cmd](a)
 
 

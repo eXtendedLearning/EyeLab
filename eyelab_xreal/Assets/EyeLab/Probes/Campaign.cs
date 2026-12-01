@@ -63,6 +63,7 @@ namespace EyeLab.Probes
             public string digest;
             public SheetTarget[] targets;
             public SheetSaddle[] saddles;
+            public SheetSaddle[] points;   // 0.5.013: C40's check points (centre, then where the lines cross the rings)
         }
 
         [Serializable]

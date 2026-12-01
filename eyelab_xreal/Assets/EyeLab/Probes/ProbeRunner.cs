@@ -572,7 +572,7 @@ namespace EyeLab.Probes
 
             // 0.5.002 (Jack, 2026-11-26): three buttons; the T6 runs moved to Other runs > T6 runs
             m_Panel = Column(canvas.transform);
-            AddAction(font, "CALIBRATION: per participant, on A40", () => ShowPage(m_CalPage), new Color(0.12f, 0.3f, 0.15f, 0.9f));
+            AddAction(font, "CALIBRATION: per participant, on C40", () => ShowPage(m_CalPage), new Color(0.12f, 0.3f, 0.15f, 0.9f));
             AddAction(font, "CAMPAIGN 0.5: hammering trials", () => ShowPage(m_CampaignPage), new Color(0.1f, 0.25f, 0.45f, 0.9f));
             AddAction(font, "Other runs", () => ShowPage(m_Panel2), new Color(0.22f, 0.22f, 0.25f, 0.9f));
             AddAction(font, "Quit EyeLab", () => { Debug.Log("[EyeLab probe] quit button"); Application.Quit(); });
@@ -874,7 +874,7 @@ namespace EyeLab.Probes
             Transform r1 = Row(m_CalPage.transform);
             AddAction(font, "Participant -", () => { Campaign.SetParticipant(-1); RefreshCal(); }, grey, r1);
             AddAction(font, "Participant +", () => { Campaign.SetParticipant(+1); RefreshCal(); }, grey, r1);
-            AddAction(font, "NEW CALIBRATION on A40 upright, 1 point, crosshair moving + trim  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
+            AddAction(font, "NEW CALIBRATION on C40 upright, centre, crosshair moving + trim  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
             AddAction(font, "LOAD + CHECK saved calibration  (2 min)", () =>
             {
                 if (m_Busy) return;
@@ -919,8 +919,8 @@ namespace EyeLab.Probes
             if (m_ChoiceLabel != null)
                 m_ChoiceLabel.text = "AR display for " + Campaign.ParticipantId + ": " + (pool ? "DEVICE POOL (tap for personal)" : "PERSONAL calibration (tap for device pool)");
             m_CalInfo.text = "Participant " + Campaign.ParticipantId + "\n" + PersonCal.Describe(pt) + (pool ? "  |  AR uses the device pool" : "") +
-                             "\nA40 upright in front of you, centre at eye height. NEW: the 2nd row middle pair, the crosshair at 4 places in " +
-                             "the display, left eye then right eye, at 35 and 60 cm; a hand trim per eye (shift, size, turn); a check on the whole sheet.";
+                             "\nC40 upright in front of you, centre at eye height. NEW: the printed crosshair centre, the green crosshair at 4 places in " +
+                             "the display, left eye then right eye, at 35 and 60 cm; a hand trim per eye (shift, size, turn); a check on the centre and the rings.";
         }
 
         void RefreshCalResult()
