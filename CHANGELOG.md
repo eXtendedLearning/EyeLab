@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.012<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.013<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,11 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.013) Calibration sheet C40 (F40 frame, central crosshair 100 mm, rings 50 and 100 mm across; `python -m
+  campaign c40`, `campaign_C40.pdf`): the participant calibration taps its centre, the check draws the centre and the
+  eight ring crossings; the ring around the point to tap is removed. P011, T04 and T05 were hit with the mock hammer
+  (T7.0 §14.16).
 
 - (0.5.012) Pre-campaign conclusions (P13, T01-T05, P011, P012): AR median 3.48 mm, R95 5.57 mm over 30 hits;
   old personal, device pool and new personal calibration within noise of each other; no constant offset in the sheet

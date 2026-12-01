@@ -375,7 +375,11 @@ namespace EyeLab.Probes
         /// of <see cref="SpaamCrosshair.Positions"/> (±8 by ±4 deg), all with the left eye, then all with the right eye, at
         /// 35 and 60 cm, the sheet upright in front of the eyes (0.5.010).
         /// </summary>
-        public const int PcalSaddle = 8;
+        public const int PcalSaddle = 8;   // A40's 2nd row middle pair: used only when C40 is missing
+        /// <summary>0.5.013 (Jack, 1 Dec): the calibration sheet C40, a crosshair 100 mm long with rings 50 and 100 mm across
+        /// in the F40 frame; the tap point is its centre, the check draws a green crosshair on the centre and on the eight
+        /// points where the lines cross the rings.</summary>
+        public const string PcalSheet = "C40";
         public static readonly int[] PcalDepthsCm = { 35, 60 };
 
         static bool PcalTapStep(string stepId) => stepId != null && stepId.Length > 1 && stepId[0] == 'd' && char.IsDigit(stepId[1]) &&
@@ -383,8 +387,8 @@ namespace EyeLab.Probes
 
         static List<CueStep> PcalCheckCues() => new List<CueStep>
         {
-            new CueStep("c35_place", "Check. Look at the A40 sheet from about thirty five centimetres. A green crosshair should sit on every " +
-                                     "point where two black squares touch, and green bars on the four big markers.", 12f, "A40 at about 35 cm", ticks: true),
+            new CueStep("c35_place", "Check. Look at the C 40 sheet from about thirty five centimetres. A green crosshair should sit on the " +
+                                     "centre and on every point where the lines cross the rings, and green bars on the four big markers.", 12f, "C40 at about 35 cm", ticks: true),
             new CueStep("c35", "Switch between S D K and personal on the screen, look with both eyes, and rate each.", 30f, "35 cm: switch, look, RATE each"),
             new CueStep("c60_place", "Stand up, about sixty centimetres from the sheet.", 10f, "A40 at about 60 cm", ticks: true),
             new CueStep("c60", "Switch, look and rate each.", 30f, "60 cm: switch, look, RATE each"),
@@ -395,10 +399,10 @@ namespace EyeLab.Probes
             int n = SpaamCrosshair.Positions.Length;
             var c = new List<CueStep>
             {
-                new CueStep("s_ready", "Calibration. The A40 sheet upright in front of you, its centre at eye height. One point: the middle " +
-                                       "pair of squares in the second row, inside the green ring. The crosshair moves around the display; put its " +
-                                       "centre on the point and tap the screen, all with the left eye, then all with the right eye.", 16f,
-                            "A40 UPRIGHT, centre at eye height: 2nd row middle pair, left eye then right eye", ticks: true),
+                new CueStep("s_ready", "Calibration. The C 40 sheet upright in front of you, its centre at eye height. One point: the centre " +
+                                       "of the printed crosshair. The green crosshair moves around the display; put its " +
+                                       "centre on the printed centre and tap the screen, all with the left eye, then all with the right eye.", 16f,
+                            "C40 UPRIGHT, centre at eye height: crosshair centre, left eye then right eye", ticks: true),
             };
             foreach (int cm in PcalDepthsCm)
             {
@@ -411,10 +415,10 @@ namespace EyeLab.Probes
                     for (int k = 1; k <= n; k++)
                     {
                         string say = k == 1
-                            ? $"{name} eye. Close your {other} eye. Move your head until the crosshair centre is on the point in the ring, then tap."
+                            ? $"{name} eye. Close your {other} eye. Move your head until the green crosshair centre is on the printed centre, then tap."
                             : "Next.";
                         c.Add(new CueStep($"d{cm}_{eye}_{k}", say, SpaamTapTimeout,
-                                          $"{name.ToUpperInvariant()} eye ({other} closed): crosshair on the 2nd row middle pair, TAP ({k}/{n})"));
+                                          $"{name.ToUpperInvariant()} eye ({other} closed): crosshair on the printed centre, TAP ({k}/{n})"));
                     }
                 }
             }
@@ -438,8 +442,8 @@ namespace EyeLab.Probes
         {
             var c = new List<CueStep>
             {
-                new CueStep("s_ready", "Calibration check. The A40 sheet upright in front of you, its centre at eye height. The crosshairs " +
-                                       "use your saved calibration.", 8f, "A40 upright, centre at eye height", ticks: true),
+                new CueStep("s_ready", "Calibration check. The C 40 sheet upright in front of you, its centre at eye height. The crosshairs " +
+                                       "use your saved calibration.", 8f, "C40 upright, centre at eye height", ticks: true),
             };
             c.AddRange(PcalCheckCues());
             return c;
@@ -773,9 +777,8 @@ namespace EyeLab.Probes
                 m_OverlayOn = CheckStep(stepId);
                 if (!m_OverlayOn) m_Overlay?.Hide();
                 if (m_Variant == "pcal" || m_Variant == "pcheck") m_Mark?.SetPoints(m_OverlayOn ? m_GridCv : null);
-                bool tapPoint = m_Variant == "pcal" && (PcalTapStep(stepId) || (stepId.StartsWith("d") && stepId.EndsWith("_place")));
-                m_RingOn = tapPoint;   // 0.5.009: a ring on the sheet around the point to tap, while the sheet is tracked
-                if (m_Variant == "pcal") m_Mark?.SetRing(tapPoint ? m_CalPointCv : (Vector3?)null);
+                // 0.5.013: no ring around the point to tap (0.5.009-0.5.012): C40 has one printed centre
+                m_RingOn = false;
                 if (stepId == FitStep) { if (m_Variant == "pcal") PcalFit(); else Fit(); }
                 if (m_Variant == "pcal" && stepId.StartsWith(AdjustPrefix) && m_RoundL != null && m_RoundR != null && m_Mode != "round") SetMode("round");
             }
@@ -1245,20 +1248,37 @@ namespace EyeLab.Probes
         void StartPcal()
         {
             Campaign.Reload();
-            Campaign.Sheet a40 = Campaign.LoadSheet("A40");
-            if (a40?.saddles != null)
-                foreach (Campaign.SheetSaddle s in a40.saddles)
+            // 0.5.013: C40's crosshair centre (point 1) and its check points; A40's saddle 8 and grid if C40 is missing
+            Campaign.Sheet c40 = Campaign.LoadSheet(PcalSheet);
+            string where;
+            if (c40?.points != null && c40.points.Length > 0)
+            {
+                foreach (Campaign.SheetSaddle s in c40.points)
                 {
                     if (s.model_m == null || s.model_m.Length < 3) continue;
                     var v = new Vector3(s.model_m[0], s.model_m[1], s.model_m[2]);
                     m_GridCv.Add(v);
-                    m_SaddlesCv[s.id] = v;
-                    if (s.id == PcalSaddle) m_CalPointCv = v;
+                    if (s.id == 1) m_CalPointCv = v;
                 }
+                where = $"{PcalSheet} crosshair centre; check on {m_GridCv.Count} points (centre, lines x rings)";
+            }
+            else
+            {
+                Campaign.Sheet a40 = Campaign.LoadSheet("A40");
+                if (a40?.saddles != null)
+                    foreach (Campaign.SheetSaddle s in a40.saddles)
+                    {
+                        if (s.model_m == null || s.model_m.Length < 3) continue;
+                        var v = new Vector3(s.model_m[0], s.model_m[1], s.model_m[2]);
+                        m_GridCv.Add(v);
+                        m_SaddlesCv[s.id] = v;
+                        if (s.id == PcalSaddle) m_CalPointCv = v;
+                    }
+                where = $"{PcalSheet} MISSING: A40 saddle {PcalSaddle}; check on {m_GridCv.Count} saddles";
+            }
             var ci = CultureInfo.InvariantCulture;
-            m_Run.Meta("pcal_point_m", $"{m_CalPointCv.x.ToString("R", ci)} {m_CalPointCv.y.ToString("R", ci)} 0 (A40 saddle {PcalSaddle}, " +
-                                       (m_SaddlesCv.ContainsKey(PcalSaddle) ? "" : "MISSING from the sheet, default used, ") +
-                                       $"2nd row middle); crosshair at {SpaamCrosshair.Positions.Length} display positions, {string.Join("/", PcalDepthsCm)} cm; grid {m_GridCv.Count} saddles");
+            m_Run.Meta("pcal_point_m", $"{m_CalPointCv.x.ToString("R", ci)} {m_CalPointCv.y.ToString("R", ci)} 0 ({where}); " +
+                                       $"crosshair at {SpaamCrosshair.Positions.Length} display positions, {string.Join("/", PcalDepthsCm)} cm");
             m_Mark = MarkCross.Create(Campaign.Proto);
             m_Run.Meta("pcal_participant", Campaign.ParticipantId);
             if (m_Variant == "pcal")

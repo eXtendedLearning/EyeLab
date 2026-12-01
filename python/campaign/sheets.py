@@ -356,3 +356,65 @@ PLAN = {"T": range(1, 11), "P": range(11, 41), "M": range(41, 101)}
 def build_all(plan: Dict[str, range] = PLAN) -> Tuple[Sheet, List[Sheet]]:
     sheets = [sheet(k, n) for k, ns in plan.items() for n in ns]
     return sheet_a40(), sheets
+
+
+# ------------------------------------------------------------------ C40 (0.5.013): the calibration crosshair
+# Jack, 2026-12-01: one central target is easier to calibrate on than A40's grid. F40 frame (the same tracking target
+# plate_A40), a thin crosshair 100 mm long in each direction from end to end, and two rings, 50 and 100 mm across.
+# Not part of build_all: the campaign sheets and their digests stay as printed.
+C40_ARM = 50.0                 # mm from the centre to each line end (100 mm crosshair)
+C40_RING_RADII = (25.0, 50.0)  # mm (rings 50 and 100 mm across)
+
+
+def sheet_c40() -> Sheet:
+    markers, bars, _ = frame()
+    # a shorter caption than frame()'s, which under OpenCV 4's wider Hershey text reaches marker 33
+    texts = [Text("Bars X 150 mm (bottom), Y 90 mm (left): caliper, first tick to the SAME edge of the last", 73.5, 202.5, 2.2)]
+    head = [Text("EyeLab campaign 0.5  C40  calibration: tap the crosshair centre", 56.0, 9.0, 3.0),
+            Text("Print A4 landscape, 100 % actual size, no fit. Ids 30-33 4x4_50 40 mm.", 56.0, 14.0, 2.4)]
+    return Sheet("C40", 0, markers, [], bars, texts + head)
+
+
+def c40_points() -> List[Tuple[int, float, float]]:
+    """The check points (page mm): 1 the centre, then where each line crosses the inner ring, then the outer ring
+    (right, top, left, bottom)."""
+    cx, cy = CENTRE
+    pts = [(cx, cy)]
+    for r in C40_RING_RADII:
+        pts += [(cx + r, cy), (cx, cy - r), (cx - r, cy), (cx, cy + r)]
+    return [(i + 1, x, y) for i, (x, y) in enumerate(pts)]
+
+
+def c40_box() -> Tuple[float, float, float, float]:
+    cx, cy = CENTRE
+    h = max(C40_ARM, max(C40_RING_RADII)) + LINE
+    return (cx - h, cy - h, cx + h, cy + h)
+
+
+def c40_check(sh: Sheet) -> List[str]:
+    """``check`` (overlaps, page edges) plus the crosshair and rings clear of every other printed feature."""
+    b = c40_box()
+    return check(sh) + [f"C40: crosshair overlaps {n}" for n, r in boxes(sh, with_targets=False) if _overlap(b, r)]
+
+
+def render_c40(sh: Sheet, ppm: float = 600 / 25.4) -> np.ndarray:
+    img = render(sh, ppm, targets=False)
+    cx, cy = CENTRE
+    a = C40_ARM
+    _fill(img, cx - a, cy - LINE / 2, cx + a, cy + LINE / 2, ppm)
+    _fill(img, cx - LINE / 2, cy - a, cx + LINE / 2, cy + a, ppm)
+    th = max(1, _px(LINE, ppm))
+    for r in C40_RING_RADII:
+        cv2.circle(img, (_px(cx, ppm), _px(cy, ppm)), _px(r, ppm), 0, th, cv2.LINE_AA)
+    return img
+
+
+def c40_json(sh: Sheet) -> dict:
+    d = sheet_json(sh)
+    d["name"] = d["kind"] = "C40"
+    d["number"] = 0
+    d["digest"] = hashlib.sha256(json.dumps([asdict(sh), C40_ARM, list(C40_RING_RADII)], sort_keys=True).encode()).hexdigest()[:12]
+    d["crosshair"] = {"page_mm": list(CENTRE), "model_m": to_model(*CENTRE), "arm_mm": C40_ARM,
+                      "ring_radii_mm": list(C40_RING_RADII), "line_mm": LINE}
+    d["points"] = [{"id": i, "page_mm": [x, y], "model_m": to_model(x, y)} for i, x, y in c40_points()]
+    return d
