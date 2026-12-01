@@ -34,6 +34,7 @@ echo   2  Inventory over adb (versions, cameras, sensors, displays) - read-only
 echo   3  Install the newest APK from eyelab_xreal\build
 echo   4  Choose the probe the app runs at next start (probe.json)
 echo   5  Pull the runs from the Beam Pro
+echo   N  Campaign: pull only the new runs into python\campaign_runs (campaign.bat)
 echo   6  Analyse the newest run (python -m xreal_gates bp)
 echo   7  Analyse every pulled run
 echo   Q  Quit
@@ -44,6 +45,7 @@ if /i "%CH%"=="2" goto inventory
 if /i "%CH%"=="3" goto install
 if /i "%CH%"=="4" goto probe
 if /i "%CH%"=="5" goto pull
+if /i "%CH%"=="N" goto pull_new
 if /i "%CH%"=="6" goto analyse_latest
 if /i "%CH%"=="7" goto analyse_all
 if /i "%CH%"=="Q" exit /b 0
@@ -99,6 +101,10 @@ if /i "%P%"=="x" set "NAME="
 > "%TEMP%\eyelab_probe.json" echo {"probe":"%NAME%"}
 "%ADB%" push "%TEMP%\eyelab_probe.json" "%APP_FILES%/probe.json"
 echo Next start of EyeLab runs: "%NAME%" ^(start it from MyGlasses^).
+goto menu
+
+:pull_new
+powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_DIR%tools\pull_campaign.ps1"
 goto menu
 
 :pull
