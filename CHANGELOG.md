@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.011<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.012<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,11 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.012) Pre-campaign conclusions (P13, T01-T05, P011, P012): AR median 3.48 mm, R95 5.57 mm over 30 hits;
+  old personal, device pool and new personal calibration within noise of each other; no constant offset in the sheet
+  or viewer frame; printed P011 2.57 mm median, so a printed sheet with the same tool is needed per participant
+  (T7.0 §14.15).
 
 - (0.5.011) Beam Pro participant calibration back to one point: A40's second row middle pair, the crosshair at the
   four ±8°/±4° display positions, left eye then right eye, at 35 and 60 cm, sheet upright. The several-saddle
