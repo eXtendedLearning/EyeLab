@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.015<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.016<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -22,6 +22,7 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
 
 ### Changed
 
+- (0.5.016) Campaign data pull: `tools/pull_campaign.ps1` (`beampro.bat` option N) copies only the new finished campaign runs from the Beam Pro into `python/campaign_runs/runs/`, checked by file count, plus `sheets_used.csv` and the participant calibrations, and reports free space. Measured: about 3 GB per participant, 188 GB free on the Beam Pro, so 20 participants fit (T7.0 §14.19). APK unchanged (0.5.015).
 - (0.5.015) Session with six sheets (P1 P2 M1-M4, M4 only if the clock is under 48 min after the fifth sheet):
   typical 39 min, worst 58, promise 60 min, 65-min slots; Form B asked aloud by the experimenter (P after P2, M after
   the last M), SSQ after on the Surface, Form C by e-mail. Beam Pro: VISUAL TEST and TRIM on A40 on the calibration
