@@ -180,6 +180,24 @@ def cmd_watch(a) -> int:
     return 0
 
 
+def cmd_report(a) -> int:
+    """Two-page session report of one participant (T7.0 §14.20)."""
+    from . import report as R
+    from . import store as St
+    root = Path(a.root) if a.root else St.DEFAULT_ROOT
+    split = lambda s: [x.strip() for x in (s or "").split(",") if x.strip()]   # noqa: E731
+    out = R.make(root, a.participant, split(a.sheets) or None, split(a.as_ar), Path(a.out) if a.out else None)
+    print(out)
+    return 0
+
+
+def cmd_guide(a) -> int:
+    """The experimenter's guide PDF (T7.0 §14.21)."""
+    from . import guide as G
+    print(G.build(Path(a.out), Path(a.links), Path(a.images)))
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m campaign")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -216,9 +234,20 @@ def main(argv=None) -> int:
     g.add_argument("--root", help="data folder (default: the last one used, else python/campaign_runs)")
     w = sub.add_parser("watch", help="analyse what is new in the data folder once, without the GUI")
     w.add_argument("--root", help="data folder (default python/campaign_runs)")
+    rp = sub.add_parser("report", help="two-page session report of one participant: time, hits, forms (T7.0 14.20)")
+    rp.add_argument("participant", help="e.g. P13")
+    rp.add_argument("--sheets", help="comma list (default: Form B's 'Sheet IDs used')")
+    rp.add_argument("--as-ar", help="comma list of sheets to count as AR whatever the app logged")
+    rp.add_argument("--root", help="data folder (default python/campaign_runs)")
+    rp.add_argument("--out", help="PDF path (default <root>/reports/<participant>_<day>_report.pdf)")
+    gd = sub.add_parser("guide", help="the experimenter's guide PDF with QR codes and image slots (T7.0 14.21)")
+    gd.add_argument("--links", default=str(REPO / "python" / "campaign_runs" / "forms" / "links.json"),
+                    help="JSON with the form and IPD links (gitignored: the repository is public)")
+    gd.add_argument("--images", default=str(REPO / "docs" / "campaign_guide" / "images"))
+    gd.add_argument("--out", default=str(REPO / "python" / "campaign_runs" / "EyeLab_experimenter_guide.pdf"))
     a = ap.parse_args(argv)
     return {"sheets": cmd_sheets, "c40": cmd_c40, "flow": cmd_flow, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
-            "watch": cmd_watch}[a.cmd](a)
+            "watch": cmd_watch, "report": cmd_report, "guide": cmd_guide}[a.cmd](a)
 
 
 if __name__ == "__main__":
