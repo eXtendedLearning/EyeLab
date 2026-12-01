@@ -33,6 +33,7 @@ Shader "EyeLab/VertexColorUnlit"
             float4x4 _EyeW2E0, _EyeW2E1, _EyeE2W0, _EyeE2W1;
             float4 _EyeModel0, _EyeModel1;
             float4 _EyeDisplay0, _EyeDisplay1;
+            float4 _EyeTilt0, _EyeTilt1;   // 0.5.015: (yaw, pitch) of the display image, set by hand (EyeModel.Tilt)
 
             struct appdata
             {
@@ -62,7 +63,8 @@ Shader "EyeLab/VertexColorUnlit"
                     float4x4 e2w = _EyeE2W1;
                     float4 m = _EyeModel1;
                     float4 d = _EyeDisplay1;
-                    if (unity_StereoEyeIndex == 0) { w2e = _EyeW2E0; e2w = _EyeE2W0; m = _EyeModel0; d = _EyeDisplay0; }
+                    float4 t = _EyeTilt1;
+                    if (unity_StereoEyeIndex == 0) { w2e = _EyeW2E0; e2w = _EyeE2W0; m = _EyeModel0; d = _EyeDisplay0; t = _EyeTilt0; }
                     float3 P = mul(w2e, wpos).xyz;
                     float dz = P.z - m.z;
                     if (dz > 0.01)
@@ -71,6 +73,15 @@ Shader "EyeLab/VertexColorUnlit"
                         uv = (uv - d.xy) / (d.z > 0.1 ? d.z : 1.0);
                         float cr = cos(d.w), sr = sin(d.w);   // 0.5.011: the display's roll, set by hand
                         uv = float2(cr * uv.x - sr * uv.y, sr * uv.x + cr * uv.y);
+                        if (t.x != 0.0 || t.y != 0.0)
+                        {
+                            // 0.5.015: pitch about x, then yaw about y, re-centred (EyeModel.Tilt)
+                            float ca = cos(t.x), sa = sin(t.x), cb = cos(t.y), sb = sin(t.y);
+                            float y1 = uv.y * cb + sb, z1 = -uv.y * sb + cb;
+                            float3 q = float3(uv.x * ca + z1 * sa, y1, -uv.x * sa + z1 * ca);
+                            float3 q0 = float3(cb * sa, sb, cb * ca);
+                            uv = q.xy / q.z - q0.xy / q0.z;
+                        }
                         wpos = mul(e2w, float4(uv * P.z, P.z, 1.0));
                     }
                 }

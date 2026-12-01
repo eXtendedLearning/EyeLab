@@ -186,7 +186,8 @@ namespace EyeLab.Probes
                 if (m_AdjustStepLabel.text != stepSize) m_AdjustStepLabel.text = stepSize;
                 double age = DetectProbe.BoardAgeMs;
                 string mode = DetectProbe.ActiveMode;
-                string[] names = DetectProbe.ActiveVariant == "pcal" || DetectProbe.ActiveVariant == "pcheck" ? PersonModeNames : ModeNames;
+                string[] names = DetectProbe.ActiveVariant == "ptrim" ? TrimModeNames
+                               : DetectProbe.PersonVariant(DetectProbe.ActiveVariant) ? PersonModeNames : ModeNames;
                 for (int i = 0; i < m_ModeLabels.Length; i++)
                 {
                     m_ModeLabels[i].fontStyle = DetectProbe.EyeModes[i] == mode ? FontStyle.Bold : FontStyle.Normal;
@@ -266,9 +267,11 @@ namespace EyeLab.Probes
             if (p == "mark") yield return Detect(cfg, "mark");
             if (p == "pcal") yield return Detect(cfg, "pcal");
             if (p == "pcheck") yield return Detect(cfg, "pcheck");
+            if (p == "ptrim") yield return Detect(cfg, "ptrim");
+            if (p == "pvis") yield return Detect(cfg, "pvis");
             m_Glasses?.ClearCue();
             m_SaveAs = Campaign.Current.participant;
-            ShowPage(p == "mark" ? m_CampaignPage : p == "pcal" ? m_CalResultPage : p == "pcheck" ? m_CalPage : m_Panel);
+            ShowPage(p == "mark" ? m_CampaignPage : p == "pcal" || p == "ptrim" ? m_CalResultPage : p == "pcheck" || p == "pvis" ? m_CalPage : m_Panel);
             m_Busy = false;
         }
 
@@ -325,7 +328,7 @@ namespace EyeLab.Probes
             {
                 run.Meta("config", JsonUtility.ToJson(cfg));
                 GlassesMeta(run);
-                bool spaam = variant == "spaam" || variant == "eyecal" || variant == "eyecheck" || variant == "camcal" || variant == "pcal" || variant == "pcheck";
+                bool spaam = variant == "spaam" || variant == "eyecal" || variant == "eyecheck" || variant == "camcal" || DetectProbe.PersonVariant(variant);
                 bool overlay = variant == "overlay" || variant == "align" || spaam;
                 if (variant == "overlay") ShowPage(m_OverlayRatePanel);
                 if (variant == "align") { m_AlignRun = true; ShowPage(m_AlignPage); }
@@ -697,6 +700,7 @@ namespace EyeLab.Probes
         /// </summary>
         static readonly string[] ModeNames = { "SDK", "This round", "All rounds" };
         static readonly string[] PersonModeNames = { "SDK", "Personal", "Device pool" };
+        static readonly string[] TrimModeNames = { "SDK", "Trimmed", "Device pool" };   // 0.5.015
 
         void BuildSpaamPage(Transform canvas, Font font, Color[] colors)
         {
@@ -746,6 +750,12 @@ namespace EyeLab.Probes
             AddAction(font, "Larger", () => DetectProbe.Adjust(0, 0, 1, "larger"), blue, a3);
             AddAction(font, "Turn anticlockwise", () => DetectProbe.Adjust(0, 0, 0, 1, "turn anticlockwise"), blue, a3);
             AddAction(font, "Turn clockwise", () => DetectProbe.Adjust(0, 0, 0, -1, "turn clockwise"), blue, a3);
+            // 0.5.015 (Jack): yaw and pitch of each eye's image, a keystone about the display centre
+            Transform a4 = Row(m_SpaamAdjust.transform);
+            AddAction(font, "Left side larger", () => DetectProbe.Adjust(0, 0, 0, 0, -1, 0, "yaw: left side larger"), blue, a4);
+            AddAction(font, "Right side larger", () => DetectProbe.Adjust(0, 0, 0, 0, 1, 0, "yaw: right side larger"), blue, a4);
+            AddAction(font, "Top larger", () => DetectProbe.Adjust(0, 0, 0, 0, 0, 1, "pitch: top larger"), blue, a4);
+            AddAction(font, "Bottom larger", () => DetectProbe.Adjust(0, 0, 0, 0, 0, -1, "pitch: bottom larger"), blue, a4);
             AddAction(font, "DONE", DetectProbe.AdjustDone, new Color(0.12f, 0.3f, 0.15f, 0.9f), m_SpaamAdjust);
             Transform bad = Sub(m_SpaamPage.transform).transform;
             AddAction(font, "Last tap was bad", DetectProbe.BadTap, new Color(0.45f, 0.1f, 0.1f, 0.9f), bad);
@@ -874,6 +884,9 @@ namespace EyeLab.Probes
             Transform r1 = Row(m_CalPage.transform);
             AddAction(font, "Participant -", () => { Campaign.SetParticipant(-1); RefreshCal(); }, grey, r1);
             AddAction(font, "Participant +", () => { Campaign.SetParticipant(+1); RefreshCal(); }, grey, r1);
+            // 0.5.015 (Jack, 1 Dec): the session's step 4 and its manual branch
+            AddAction(font, "VISUAL TEST on A40 upright, with the AR display  (1 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pvis" })); }, blue, m_CalPage);
+            AddAction(font, "TRIM the AR display by hand on A40  (per eye, 2-3 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "ptrim" })); }, blue, m_CalPage);
             AddAction(font, "NEW CALIBRATION on C40 upright, centre, crosshair moving + trim  (about 5 min)", () => { if (!m_Busy) StartCoroutine(RunProbe(new ProbeConfig { probe = "pcal" })); }, green, m_CalPage);
             AddAction(font, "LOAD + CHECK saved calibration  (2 min)", () =>
             {
@@ -920,7 +933,8 @@ namespace EyeLab.Probes
                 m_ChoiceLabel.text = "AR display for " + Campaign.ParticipantId + ": " + (pool ? "DEVICE POOL (tap for personal)" : "PERSONAL calibration (tap for device pool)");
             m_CalInfo.text = "Participant " + Campaign.ParticipantId + "\n" + PersonCal.Describe(pt) + (pool ? "  |  AR uses the device pool" : "") +
                              "\nC40 upright in front of you, centre at eye height. NEW: the printed crosshair centre, the green crosshair at 4 places in " +
-                             "the display, left eye then right eye, at 35 and 60 cm; a hand trim per eye (shift, size, turn); a check on the centre and the rings.";
+                             "the display, left eye then right eye, at 35 and 60 cm; a hand trim per eye (shift, size, turn, yaw, pitch); a check on the centre and the rings." +
+                             "\nVISUAL TEST and TRIM: A40 upright; TRIM starts from the AR display in use and is saved as " + Campaign.ParticipantId + "'s calibration.";
         }
 
         void RefreshCalResult()
@@ -928,7 +942,8 @@ namespace EyeLab.Probes
             if (m_CalResultInfo == null) return;
             if (m_SaveAs < 0) m_SaveAs = Campaign.Current.participant;
             string who = PersonCal.Name(m_SaveAs);
-            m_CalResultInfo.text = (DetectProbe.PcalResult != null ? "New calibration\n" : "No calibration fitted\n") + DetectProbe.PcalText +
+            bool trim = DetectProbe.PcalResult != null && DetectProbe.PcalResult.model.StartsWith("trim");
+            m_CalResultInfo.text = (DetectProbe.PcalResult == null ? "No calibration fitted\n" : trim ? "Hand trim\n" : "New calibration\n") + DetectProbe.PcalText +
                                    "\nSave as " + who + (PersonCal.Exists(m_SaveAs) ? " (has one: you will be asked before it is replaced)" : "");
             m_SaveLabel.text = DetectProbe.PcalResult != null ? "SAVE as " + who : "Nothing to save: REDO";
         }
@@ -945,6 +960,7 @@ namespace EyeLab.Probes
             try
             {
                 PersonCal.Save(m_SaveAs, DetectProbe.PcalResult, DetectProbe.PcalTaps);
+                PersonCal.SetPool(m_SaveAs, false);   // 0.5.015: the AR sheets use what was just saved
                 Debug.Log("[EyeLab probe] calibration saved: " + PersonCal.Describe(m_SaveAs) + (confirmed ? " (overwrote)" : ""));
                 if (Campaign.Current.participant != m_SaveAs) Campaign.SetParticipant(m_SaveAs - Campaign.Current.participant);
                 SetStatus("Saved: " + PersonCal.Describe(m_SaveAs));

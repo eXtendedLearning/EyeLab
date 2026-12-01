@@ -80,8 +80,9 @@ def cmd_flow(a) -> int:
     """The campaign session as a vertical flow chart with times (T7.0 §14.17)."""
     from . import flow as F
     out = F.draw(Path(a.out), a.dpi)
-    typ, worst, styp, sworst = F.totals()
-    print(f"{out} (+ .pdf): participant {typ:g} / {worst:g} min, slot {styp:g} / {sworst:g} min (typical / worst)")
+    typ, worst, worst_m4, cut = F.totals()
+    print(f"{out} (+ .pdf): participant typical {typ:g} min with M4, worst {worst:g} min without M4 ({worst_m4:g} with); "
+          f"M4 only if the clock is under {cut:g} min after the fifth sheet; promise {F.PROMISE}, slot {F.SLOT} min")
     return 0
 
 
