@@ -36,6 +36,7 @@ namespace EyeLab.Probes
             public string display_ar = "person";  // eye model for A and T: "person" (the participant's calibration), "all" (device pool) or "sdk"
             public bool speak_numbers = true;
             public int[] sdk_participants = { 13 };   // who may run AR-SDK (Jack, 2026-11-26: only P13)
+            public bool glasses_text = false;      // 0.5.018: false = no text in the glasses on the campaign pages, only the eye mark
         }
 
         [Serializable]

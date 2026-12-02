@@ -101,6 +101,10 @@ The participant fills in Form A ({{form_a}}). Help with three fields:
 1. Put the glasses on the participant: nose pad adjusted, the image sharp and centred, the Eye camera unobstructed.
    Participants who wear glasses keep them on under the AR glasses, if they fit.
 2. On the Beam Pro, open **CALIBRATION** and set the ID with **Participant +/-**. Check the number on the screen.
+3. Tell the participant: the glasses show no text. Instructions come from you and the voice, and the point numbers are
+   on the Beam Pro screen. A small eye in the top right corner means the glasses are working. It is green while the
+   sheet is tracked and the crosshair is drawn, and grey otherwise. (App 0.5.018 and later; up to 0.5.015 the glasses
+   showed the step and point numbers.)
 
 > IMAGE 08_glasses_fit.png | 60 | Fitting the XREAL One Pro with the Eye camera: the nose pad, the cable to the Beam Pro running behind the ear, the Eye camera on the bridge, and correction glasses worn underneath.
 
@@ -245,6 +249,7 @@ words for the scales as in step 9.
 
 | What you see | What to do |
 |---|---|
+| No eye mark in the top right of the glasses | The glasses are not drawing. Check the cable and that EyeLab is in front on the Beam Pro. |
 | No crosshair, or it jumps | The Eye camera must see the sheet's markers: keep the hands and the hammer off the markers, and the sheet inside the taped area. Wait 2-3 s. If it does not come back, press *Last hit was BAD* and go on. |
 | The crosshair is off on every sheet | Stop between sheets, run the visual test again, and trim if needed. Write it in Form B's notes. |
 | The wrong condition was set for a sheet | Finish the sheet, and write the sheet ID and the condition it should have had in Form B's notes. |
