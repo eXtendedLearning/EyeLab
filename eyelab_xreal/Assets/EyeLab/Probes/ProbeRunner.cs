@@ -59,6 +59,7 @@ namespace EyeLab.Probes
         Text m_CampaignInfo, m_MarkInfo;
         Text[] m_ConditionLabels;
         bool m_MarkRun;
+        bool m_CampaignRun;   // a mark or person-calibration run is going: the glasses stay quiet (0.5.018)
         // 0.5.002 (Jack, 2026-11-26): per-participant calibration pages, the T6 runs page, the square toggle, the warning
         GameObject m_PanelT6, m_CalPage, m_CalResultPage, m_ConfirmPage, m_WarnPage;
         Text m_CalInfo, m_CalResultInfo, m_ConfirmInfo, m_WarnInfo, m_SquareLabel, m_SaveLabel, m_ChoiceLabel, m_CampChoiceLabel;
@@ -165,6 +166,10 @@ namespace EyeLab.Probes
             foreach (GameObject g in new[] { m_PanelT6, m_CalPage, m_CalResultPage, m_ConfirmPage, m_WarnPage })
                 if (g != null) g.SetActive(page == g);
             if (page == m_CampaignPage) RefreshCampaign();
+            // 0.5.018 (Jack, 2026-12-02): no text in the glasses on the campaign and calibration pages and in their runs.
+            bool campaign = m_CampaignRun || page == m_CampaignPage || page == m_MarkPage || page == m_CalPage ||
+                            page == m_CalResultPage || page == m_ConfirmPage || page == m_WarnPage;
+            m_Glasses?.SetQuiet(campaign && !Campaign.Proto.glasses_text);
             if (page == m_CalPage) RefreshCal();
             if (page == m_CalResultPage) RefreshCalResult();
         }
@@ -334,10 +339,12 @@ namespace EyeLab.Probes
                 if (variant == "align") { m_AlignRun = true; ShowPage(m_AlignPage); }
                 if (spaam) { m_SpaamRun = true; ShowPage(m_SpaamPage); }
                 bool mark = variant == "mark";
+                m_CampaignRun = mark || DetectProbe.PersonVariant(variant);
                 if (mark && Campaign.ActiveSheet == null && !Campaign.Prepare(out string why))
                 {
                     run.Meta("campaign_error", why);
                     SetStatus("Cannot start: " + why);
+                    m_CampaignRun = false;
                     yield break;
                 }
                 if (mark) { Campaign.Begin(run); m_MarkRun = true; ShowPage(m_MarkPage); overlay = true; }
@@ -346,6 +353,7 @@ namespace EyeLab.Probes
                 if (mark) { Campaign.End(run); m_MarkRun = false; }
                 m_AlignRun = false;
                 m_SpaamRun = false;
+                m_CampaignRun = false;
                 if (overlay) m_Glasses?.SetOverlayLayout(false);
                 SetStatus(variant + " done: " + Path.GetFileName(run.Dir));
             }

@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.017<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.018<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -22,6 +22,12 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
 
 ### Changed
 
+- (0.5.018) No text in the glasses during the campaign. Jack decided this after participant 4, because one participant
+  said the numbers got in the way. On the campaign and calibration pages and in their runs, the glasses hide the cue
+  (point numbers, step counter, time bar) and the status line. They show only the crosshair and a small eye mark top
+  right: green while the sheet is tracked, dim grey otherwise. A new protocol field `glasses_text` (default false)
+  brings the text back without an APK. The protocol id is now `0.5-quiet`. This is a protocol change during the
+  campaign: P01-P04 ran 0.5.015 with text (T7.0 §14.22).
 - (0.5.017) First full campaign test (P13, app 0.5.015): AR median 3.33 mm, R95 6.5 mm over 18 hits against 2.98 / 6.4 mm printed over 24 (same mock hammer), 8.7 s per AR target, 26 min from Form A to Form C; found: the app accepts Practice on an M sheet, TLX performance answered reversed, IPD missing (T7.0 §14.20). New `python -m campaign report Pnn` (two-page session report: time, hits, TLX/SUS/trust/SSQ) and `python -m campaign guide` (experimenter's guide from `docs/campaign_guide/GUIDE.md`, QR codes from a gitignored links file, 18 image slots to draw); new dependencies reportlab and segno (T7.0 §14.21).
 - (0.5.016) Campaign data pull: `tools/pull_campaign.ps1` (`beampro.bat` option N) copies only the new finished campaign runs from the Beam Pro into `python/campaign_runs/runs/`, checked by file count, plus `sheets_used.csv` and the participant calibrations, and reports free space. Measured: about 3 GB per participant, 188 GB free on the Beam Pro, so 20 participants fit (T7.0 §14.19). APK unchanged (0.5.015).
 - (0.5.015) Session with six sheets (P1 P2 M1-M4, M4 only if the clock is under 48 min after the fifth sheet):

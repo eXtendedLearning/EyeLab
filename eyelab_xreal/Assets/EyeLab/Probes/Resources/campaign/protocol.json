@@ -1,5 +1,5 @@
 {
- "id": "0.5-default",
+ "id": "0.5-quiet",
  "ready_s": 120,
  "target_max_s": 120,
  "review_s": 6,
@@ -11,5 +11,6 @@
  "cross_rgb": [0.35, 1.0, 0.45],
  "display_ar": "person",
  "sdk_participants": [13],
- "speak_numbers": true
+ "speak_numbers": true,
+ "glasses_text": false
 }

@@ -17,6 +17,10 @@ namespace EyeLab.Probes
     /// <item>puts a 40 cm square and cross 1.5 m ahead in the world on request ("Square on/off", "Place square ahead"
     /// on the Other runs page): if 6DoF holds, it stays where it is while walking around it (B2's visual check). Off by
     /// default from 0.5.002 (Jack, 2026-11-26): it sat in the view during the campaign.</item>
+    /// <item>0.5.018, quiet (Jack, 2026-12-02, after participant 4 said the numbers got in the way): on the campaign and
+    /// calibration pages the glasses show no text at all, no cue, no counter, no status. The Beam Pro screen and the voice
+    /// carry it. Only a small eye mark sits top right, so the participant knows the glasses draw: green while the sheet is
+    /// tracked (the overlay is placed), dim grey otherwise.</item>
     /// </list>
     /// </summary>
     public sealed class GlassesView : MonoBehaviour
@@ -24,6 +28,8 @@ namespace EyeLab.Probes
         Camera m_Cam;
         Text m_Text, m_Cue, m_Counter;
         RectTransform m_Bar;
+        RawImage m_Logo;
+        bool m_Quiet;
         Transform m_Reference;
         bool m_Placed, m_Rendered;
         bool m_RefOn;        // the user wants the square shown (off by default, 0.5.002)
@@ -61,6 +67,7 @@ namespace EyeLab.Probes
             cam.nearClipPlane = 0.05f;
             v.m_Text = v.HeadLockedText(font);
             v.HeadLockedCue(font);
+            v.m_Logo = v.HeadLockedLogo();
             v.m_Reference = WorldReference(font);
             v.m_Reference.gameObject.SetActive(false);
             Application.onBeforeRender += v.FollowHead;
@@ -81,6 +88,29 @@ namespace EyeLab.Probes
         }
 
         public void ClearCue() => SetCue("", 0f, "");
+
+        public bool Quiet => m_Quiet;
+
+        /// <summary>0.5.018: quiet hides the status line and the cue (text, counter, time bar) and shows the eye mark.</summary>
+        public void SetQuiet(bool quiet)
+        {
+            if (quiet == m_Quiet) return;
+            m_Quiet = quiet;
+            if (m_Text != null) m_Text.transform.parent.gameObject.SetActive(!quiet);
+            if (m_Cue != null) m_Cue.transform.parent.gameObject.SetActive(!quiet);
+            if (m_Logo != null) m_Logo.transform.parent.gameObject.SetActive(quiet);
+            Debug.Log("[EyeLab probe] glasses " + (quiet ? "quiet: no text, eye mark top right" : "text on"));
+        }
+
+        static readonly Color LogoTracked = new Color(0.35f, 1f, 0.45f, 0.9f), LogoIdle = new Color(0.55f, 0.55f, 0.6f, 0.45f);
+
+        /// <summary>Green while the sheet's pose is fresh (the overlay is placed on it), dim grey otherwise.</summary>
+        void UpdateLogo()
+        {
+            if (!m_Quiet || m_Logo == null) return;
+            double age = DetectProbe.BoardAgeMs;
+            m_Logo.color = age >= 0 && age < 500 ? LogoTracked : LogoIdle;
+        }
 
         /// <summary>
         /// T6.9: during the overlay run the cue moves up (about 10 degrees above the centre) so it does not cover the
@@ -122,6 +152,7 @@ namespace EyeLab.Probes
         void Update()
         {
             FollowHead();
+            UpdateLogo();
             if (Time.realtimeSinceStartup >= m_NextStats) { m_NextStats = Time.realtimeSinceStartup + 5f; LogDisplay(); }
         }
 
@@ -220,6 +251,59 @@ namespace EyeLab.Probes
             crt.sizeDelta = new Vector2(600f, 50f);
             m_Counter = Label(c.transform, font, 36, new Color(1f, 0.92f, 0.35f, 0.8f));
             ClearCue();
+        }
+
+        /// <summary>
+        /// 0.5.018: the eye mark, 50 mm across 2 m ahead (about 1.4 degrees), about 16 degrees right and 10 degrees up:
+        /// inside the One Pro's view (about 50 by 28 degrees) and away from where the sheet is looked at.
+        /// </summary>
+        RawImage HeadLockedLogo()
+        {
+            var go = new GameObject("EyeLab Glasses Mark", typeof(RectTransform), typeof(Canvas));
+            go.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(m_Cam.transform, false);
+            rt.sizeDelta = new Vector2(50f, 50f);
+            rt.localScale = Vector3.one * 0.001f;
+            rt.localPosition = new Vector3(0.57f, 0.35f, 2f);
+            var img = new GameObject("mark", typeof(RectTransform), typeof(RawImage));
+            img.transform.SetParent(go.transform, false);
+            var irt = (RectTransform)img.transform;
+            irt.anchorMin = Vector2.zero;
+            irt.anchorMax = Vector2.one;
+            irt.offsetMin = irt.offsetMax = Vector2.zero;
+            var raw = img.GetComponent<RawImage>();
+            raw.texture = EyeTexture(128);
+            raw.color = LogoIdle;
+            raw.raycastTarget = false;
+            go.SetActive(false);
+            return raw;
+        }
+
+        /// <summary>An eye: almond outline and a filled pupil, white on transparent with soft edges (as SquareTexture).</summary>
+        static Texture2D EyeTexture(int n)
+        {
+            var tex = new Texture2D(n, n, TextureFormat.RGBA32, true) { filterMode = FilterMode.Trilinear, anisoLevel = 4, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[n * n];
+            float c = (n - 1) / 2f, line = n * 0.06f;
+            // the almond: two circle arcs of radius R through (+-w, 0), their centres at (0, +-(R - h))
+            float w = n * 0.46f, h = n * 0.26f, R = (w * w + h * h) / (2f * h);
+            float pupil = n * 0.14f;
+            for (int y = 0; y < n; y++)
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = x - c, dy = y - c;
+                    float dUp = Mathf.Sqrt(dx * dx + (dy + (R - h)) * (dy + (R - h))) - R;   // upper lid: inside where < 0
+                    float dDn = Mathf.Sqrt(dx * dx + (dy - (R - h)) * (dy - (R - h))) - R;   // lower lid
+                    float dAlmond = Mathf.Max(dUp, dDn);                                     // signed distance, approximately
+                    float aLine = Mathf.Clamp01(line / 2f + 0.75f - Mathf.Abs(dAlmond));
+                    float aPupil = Mathf.Clamp01(pupil + 0.75f - Mathf.Sqrt(dx * dx + dy * dy));
+                    float a = Mathf.Max(aLine, aPupil);
+                    px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255f));
+                }
+            tex.SetPixels32(px);
+            tex.Apply(true, true);
+            return tex;
         }
 
         static Transform WorldReference(Font font)
