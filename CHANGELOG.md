@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.018<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.019<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,14 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.019) Campaign scans: the participant and the date are read from the file name (`P01_021226_M41.png`, also
+  `P01_M41`, `P01_021226_3`, folders `P01` and `021226`) and used when no trial row names the participant. The sheet
+  is always read from the printed ID marker; a sheet in the name is a cross-check, and a disagreement is analysed as
+  the marker says and noted first (it caught P05's M59/M60 named the wrong way round). The hit errors are in the
+  sheet frame (homography on the markers and saddles): a real scan turned 0.5-180° and shifted moves its hits by at
+  most 0.025 mm, now a regression test. P05's light marks (0.09-0.20 mm² of ink) fall under the 0.22 threshold
+  (T7.0 §14.23).
 
 - (0.5.018) No text in the glasses during the campaign. Jack decided this after participant 4, because one participant
   said the numbers got in the way. On the campaign and calibration pages and in their runs, the glasses hide the cue
