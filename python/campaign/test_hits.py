@@ -79,6 +79,41 @@ class TestHits(unittest.TestCase):
         self.assertEqual([h.n for h in res.hits if h.hit is not None], [])
         self.assertEqual(res.extra_dots, [])
 
+
+    def test_rotated_and_shifted_scan_measures_against_the_markers(self):
+        """A sheet laid crooked or off-centre on the scanner: errors are in the sheet frame, so they do not move."""
+        sh = S.sheet("M", 43)
+        rng = np.random.default_rng(11)
+        offs = [tuple(v) for v in rng.uniform(-6, 6, (len(sh.targets), 2))]
+        flat = _photo(sh, offs, persp=0.0, noise=1.0)             # a scan: no perspective
+        h, w = flat.shape
+        pad = 400
+        big = cv2.copyMakeBorder(flat, pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=235)
+        for ang, dx, dy in ((0, 0, 0), (3, 250, -150), (-12, -300, 200), (90, 0, 0), (180, 120, 80)):
+            M = cv2.getRotationMatrix2D((big.shape[1] / 2, big.shape[0] / 2), ang, 1.0)
+            M[:, 2] += (dx, dy)
+            img = cv2.warpAffine(big, M, (big.shape[1], big.shape[0]), flags=cv2.INTER_CUBIC, borderValue=235)
+            with tempfile.TemporaryDirectory() as d:
+                f = Path(d) / "scan.png"
+                cv2.imwrite(str(f), img)
+                res, _ = Hm.analyse(f)
+            self.assertEqual(res.sheet, sh.name)
+            self.assertLess(res.fit_rms_mm, 0.25, (ang, dx, dy))   # synthetic renderer floor, as in test_store
+            for hit, o in zip(res.hits, offs):
+                self.assertIsNotNone(hit.hit, (ang, hit.n))
+                self.assertLess(np.hypot(hit.err[0] - o[0], hit.err[1] - o[1]), 0.1, (ang, dx, dy, hit.n))
+
+    def test_id_marker_wins_over_the_name(self):
+        sh = S.sheet("M", 41)
+        img = _photo(sh, [(0.0, 0.0)] * len(sh.targets), persp=0.0)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "P01_M42.png"
+            cv2.imwrite(str(f), img)
+            res, _ = Hm.analyse(f, "M042")
+        self.assertEqual(res.sheet, "M041")
+        self.assertIn("ID MARKER SAYS M041", res.notes[0])
+        self.assertEqual(len([h for h in res.hits if h.hit is not None]), len(sh.targets))
+
     def test_eye_like_low_resolution(self):
         # Eye at about 30 cm: ~0.5 mm/px; a 1 mm dot is 2 px. Expect a first estimate, not the final number.
         worst, res = self._run(S.sheet("M", 42), ppm=2.0, blur=0.6, noise=2.0, persp=0.03)

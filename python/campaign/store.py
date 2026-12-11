@@ -61,6 +61,8 @@ class Source:
     sheet_hint: Optional[str] = None
     refused: Optional[str] = None
     version: str = ""   # changes whenever the source does (for a run: arrival and the number of saved frames)
+    participant: Optional[str] = None   # from the file name or a folder (scans, photos), see parse_name
+    date: Optional[str] = None          # ISO date from the file name or a folder
 
     @property
     def settle_s(self) -> float:
@@ -79,10 +81,44 @@ def ensure_layout(root: Path) -> Path:
     return root
 
 
-def _hint(path: Path, root: Path) -> Optional[str]:
-    rel = path.relative_to(root).as_posix()
-    found = SHEET_RE.findall(rel)
-    return found[-1] if found else None
+_PART_RE = re.compile(r"^P(\d{2})$")
+_SHEET_TOKEN_RE = re.compile(r"^([MPT])(\d{2,3})$")
+_DATE_RE = re.compile(r"^(\d{2})(\d{2})(\d{2})$")
+
+
+def parse_name(path: Path, root: Path) -> Dict[str, Optional[str]]:
+    """Participant, date and sheet written in a scan's name or its folders, each None if absent.
+
+    The campaign names a scan P<participant>_<sheet> (P01_M41) or P<participant>_<DDMMYY>[_n] (P01_111226_3); a
+    folder named P01 or 111226 counts too. Only the participant and the date come from the name: the sheet is read
+    from the printed ID marker, and a sheet in the name is a cross-check (hits.analyse reports a disagreement)."""
+    rel = Path(path).relative_to(root)
+    stem_tokens = [t for t in re.split(r"[_\-\s.()]+", rel.stem) if t]
+    out: Dict[str, Optional[str]] = {"participant": None, "date": None, "sheet": None}
+    rest = stem_tokens
+    if len(stem_tokens) >= 2 and _PART_RE.match(stem_tokens[0]):
+        out["participant"], rest = stem_tokens[0], stem_tokens[1:]
+    for t in rest:
+        m = _SHEET_TOKEN_RE.match(t)
+        if m and out["sheet"] is None:
+            out["sheet"] = f"{m.group(1)}{int(m.group(2)):03d}"
+        elif _DATE_RE.match(t) and out["date"] is None:
+            out["date"] = _iso_date(t)
+    for folder in reversed(rel.parts[:-1]):   # nearest folder first
+        if out["participant"] is None and _PART_RE.match(folder):
+            out["participant"] = folder
+        elif out["date"] is None and _DATE_RE.match(folder):
+            out["date"] = _iso_date(folder)
+    if out["sheet"] is None:
+        found = SHEET_RE.findall(rel.as_posix())
+        out["sheet"] = found[-1] if found else None
+    return out
+
+
+def _iso_date(ddmmyy: str) -> str:
+    """DDMMYY as written on the campaign folders (111226 = 11 Dec 2026) to 2026-12-11; kept as is if not a date."""
+    d, m, y = int(ddmmyy[:2]), int(ddmmyy[2:4]), int(ddmmyy[4:])
+    return f"20{y:02d}-{m:02d}-{d:02d}" if 1 <= d <= 31 and 1 <= m <= 12 else ddmmyy
 
 
 def _result_stem(key: str) -> str:
@@ -130,8 +166,10 @@ def discover(root: Path) -> List[Source]:
             ext = p.suffix.lower()
             if ext in IMAGE_EXT or ext in REFUSED_EXT:
                 st = _stamp(p)
-                out.append(Source(p.relative_to(root).as_posix(), kind, p, st, _hint(p, root),
-                                  REFUSED_EXT.get(ext), f"{st:.3f}/{p.stat().st_size}"))
+                nm = parse_name(p, root)
+                out.append(Source(p.relative_to(root).as_posix(), kind, p, st, nm["sheet"],
+                                  REFUSED_EXT.get(ext), f"{st:.3f}/{p.stat().st_size}", nm["participant"],
+                                  nm["date"]))
     runs = root / "runs"
     if runs.exists():
         for live in sorted(_find(runs, "live.csv")):
@@ -212,7 +250,8 @@ def analyse(root: Path, src: Source) -> dict:
     out = result_path(root, src)
     base = {"schema": SCHEMA, "key": src.key, "kind": src.kind, "source_mtime": src.mtime,
             "source_version": src.version, "analysed": time.strftime("%Y-%m-%d %H:%M:%S"),
-            "analysed_epoch": time.time()}
+            "analysed_epoch": time.time(),
+            **{k: v for k, v in (("file_participant", src.participant), ("file_date", src.date)) if v}}
     try:
         if src.refused:
             raise RuntimeError(src.refused)
@@ -329,6 +368,16 @@ def trials(root: Path) -> Dict[str, dict]:
     return out
 
 
+def trial_of(r: dict, trial_map: Dict[str, dict]) -> dict:
+    """The trial row of a result's sheet; without one (runs not pulled here) the participant written in the file
+    name stands in, marked participant_from = "file name"."""
+    t = dict(trial_map.get(r.get("sheet") or "", {}))
+    if not t.get("participant") and r.get("file_participant"):
+        t["participant"] = r["file_participant"]
+        t["participant_from"] = "file name"
+    return t
+
+
 def by_sheet(results: List[dict], trial_map: Dict[str, dict]) -> List[dict]:
     """One row per sheet: its trial and, per source kind, the latest result's median and R95."""
     rows: Dict[str, dict] = {}
@@ -336,11 +385,11 @@ def by_sheet(results: List[dict], trial_map: Dict[str, dict]) -> List[dict]:
         sh = r.get("sheet")
         if not sh or "error" in r:
             continue
+        row = rows.setdefault(sh, {"sheet": sh})
+        row.update({k: v for k, v in trial_of(r, trial_map).items() if k != "sheet" and v and not row.get(k)})
         if r.get("too_far"):
-            rows.setdefault(sh, {"sheet": sh, **{k: v for k, v in trial_map.get(sh, {}).items() if k != "sheet"}})
-            rows[sh][r["kind"]] = {"too_far": True, "mm_per_px": r.get("mm_per_px")}
+            row[r["kind"]] = {"too_far": True, "mm_per_px": r.get("mm_per_px")}
             continue
-        row = rows.setdefault(sh, {"sheet": sh, **{k: v for k, v in trial_map.get(sh, {}).items() if k != "sheet"}})
         st = r.get("stats", {})
         row[r["kind"]] = {"found": r.get("found"), "targets": r.get("targets"), "median": st.get("median_mm"),
                           "r95": st.get("r95_mm"), "bias": (st.get("bias_x_mm"), st.get("bias_y_mm"))}
@@ -357,7 +406,7 @@ def pooled(root: Path, results: List[dict], trial_map: Dict[str, dict]) -> List[
     groups: Dict[tuple, List[Tuple[float, float]]] = defaultdict(list)
     sheets: Dict[tuple, set] = defaultdict(set)
     for (sh, kind), r in latest.items():
-        t = trial_map.get(sh, {})
+        t = trial_of(r, trial_map)
         key = (t.get("participant", "?") or "?", t.get("condition", sh[0]) or sh[0], t.get("display", ""), kind)
         csv_path = Path(r["_json"]).with_suffix(".csv")
         if not csv_path.exists():

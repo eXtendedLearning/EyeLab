@@ -148,5 +148,29 @@ class TestStore(unittest.TestCase):
             self.assertEqual(St.discover(root)[0].sheet_hint, "P012")
 
 
+    def test_campaign_file_names(self):
+        root = Path("/data")
+        cases = {
+            "scans/campaign/P01/P01_M41.png": ("P01", None, "M041"),
+            "scans/campaign/P01/P01_P11.png": ("P01", None, "P011"),
+            "scans/campaign/P07/P07_111226.png": ("P07", "2026-12-11", None),
+            "scans/campaign/P07_111226_3.png": ("P07", "2026-12-11", None),
+            "scans/P07_111226 (2).png": ("P07", "2026-12-11", None),
+            "scans/pre-campaign/P13/011226/P011.png": ("P13", "2026-12-01", "P011"),
+            "scans/pre-campaign/P13/261126/P012_test_hits.png": ("P13", "2026-11-26", "P012"),
+            "scans/pre-campaign/P13/261126/T01.png": ("P13", "2026-11-26", "T001"),
+            "scans/loose.png": (None, None, None),
+        }
+        for rel, want in cases.items():
+            got = St.parse_name(root / rel, root)
+            self.assertEqual((got["participant"], got["date"], got["sheet"]), want, rel)
+
+    def test_participant_from_the_file_name_when_no_trial_row(self):
+        r = {"sheet": "M041", "file_participant": "P01"}
+        self.assertEqual(St.trial_of(r, {})["participant"], "P01")
+        self.assertEqual(St.trial_of(r, {"M041": {"participant": "P02"}})["participant"], "P02")
+        rows = St.by_sheet([{**r, "kind": "scan", "stats": {"median_mm": 1.0}}], {})
+        self.assertEqual(rows[0]["participant"], "P01")
+
 if __name__ == "__main__":
     unittest.main()

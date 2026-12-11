@@ -284,7 +284,7 @@ class App:
             r = by_key.get(s.key)
             cur = r is not None and r.get("source_version") == s.version
             sheet = (r or {}).get("sheet") or s.sheet_hint or ""
-            tr = self.trials.get(sheet, {})
+            tr = St.trial_of({"sheet": sheet, "file_participant": s.participant, **(r or {})}, self.trials)
             trial = f"{tr.get('participant', '')} {tr.get('condition', '')}".strip()
             if not cur:
                 n_pend += 1
@@ -469,8 +469,10 @@ class App:
         if "error" in r:
             lines.append("ERROR: " + r["error"])
         else:
-            tr = self.trials.get(r.get("sheet"), {})
-            lines.append(f"sheet {r.get('sheet')}  participant {tr.get('participant', '?')}  condition "
+            tr = St.trial_of(r, self.trials)
+            src_p = " (from the file name)" if tr.get("participant_from") else ""
+            lines.append(f"sheet {r.get('sheet')}  participant {tr.get('participant', '?')}{src_p}"
+                         + (f"  date {r['file_date']}" if r.get("file_date") else "") + "  condition "
                          f"{tr.get('condition', '?')}  display {tr.get('display', '?')}  bad marks "
                          f"{tr.get('bad_marks', '?')}")
             lines.append(f"frame fit {r.get('fit_points')} points, rms {St.fmt(r.get('fit_rms_mm'), 3)} mm, "

@@ -263,14 +263,25 @@ def analyse(image_path, sheet: Optional[str] = None, ppmm: float = 10.0, max_mm:
     if calib:
         K, dist = load_camera(calib)
         gray = cv2.undistort(gray, K, dist)
+    # The printed ID marker says which sheet this is; a name passed in (from the file name or the run) is only a
+    # fallback when the marker cannot be read, and a disagreement is reported, never silently resolved by the name.
+    sid = sheet_id(gray)
+    first: List[str] = []
     if sheet is None:
-        sid = sheet_id(gray)
         if sid is None:
             raise RuntimeError("no sheet-ID marker found: pass --sheet")
         sh = load_sheet(sid)
     else:
         sh = load_sheet(sheet)
+        if sid is None:
+            if any(m.dictionary == S.ID_DICT for m in sh.markers):
+                first.append(f"sheet-ID marker not read: sheet {sh.name} taken from the name")
+        elif sid != sh.number:
+            named = sh.name
+            sh = load_sheet(sid)
+            first.append(f"NAME SAYS {named}, ID MARKER SAYS {sh.name}: analysed as {sh.name} (check the file name)")
     H, npts, rms, mmpx, notes = fit_frame(gray, sh)
+    notes = first + notes
     rect = rectify(gray, H, ppmm)
     dots = find_dots(rect, sh, ppmm, mmpx)
     hits, extra = assign(sh, dots, max_mm)
