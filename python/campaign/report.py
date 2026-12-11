@@ -231,7 +231,7 @@ def collect_sheets(root: Path, sheets: Sequence[str], as_ar: Sequence[str] = (),
                 res.errs = [(float(h["dx_mm"]), float(h["dy_mm"])) for h in csv.DictReader(f) if h["dx_mm"]]
         if res.run:
             for d in (root / "runs").rglob(res.run):
-                if d.is_dir():
+                if d.is_dir() and not St.set_aside(d.relative_to(root) / "x"):
                     res.start, res.end, res.target_s = run_times(d)
                     break
         out.append(res)
@@ -241,9 +241,10 @@ def collect_sheets(root: Path, sheets: Sequence[str], as_ar: Sequence[str] = (),
 def session_runs(root: Path, day: str, kinds=("pvis", "ptrim", "pcal", "pcheck")) -> List[Tuple[str, datetime, datetime]]:
     """(kind, start, end) of the calibration-page runs of one day (yyyymmdd)."""
     out = []
+    from . import store as St
     for d in sorted((root / "runs").rglob(f"{day}_*")):
         k = d.name.split("_")[-1]
-        if d.is_dir() and k in kinds:
+        if d.is_dir() and k in kinds and not St.set_aside(d.relative_to(root) / "x"):
             s, e, _ = run_times(d)
             if s and e:
                 out.append((k, s, e))

@@ -200,5 +200,20 @@ class TestStore(unittest.TestCase):
         self.assertEqual(sorted((r["sheet"], r["participant"], r["scan"]["median"]) for r in rows),
                          [("P011", "P01", 2.4), ("P011", "P13", 2.7)])
 
+    def test_set_aside_folders_are_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = St.ensure_layout(Path(tmp))
+            for rel in ("scans/campaign/P01/P01_021226.1.png", "scans/_old/P13/P011.png",
+                        "photos/_old/P011.png", "_old/pre-campaign/P13/011226/P013.png"):
+                f = root / rel
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_bytes(b"")
+            run = root / "runs" / "_old" / "BeamProRuns" / "20261201_143358_mark"
+            run.mkdir(parents=True)
+            (run / "live.csv").write_text("step\n", encoding="utf-8")
+            (run / "run.json").write_text('{"variant": "mark", "campaign_sheet": "P013"}', encoding="utf-8")
+            self.assertEqual([s.key for s in St.discover(root)], ["scans/campaign/P01/P01_021226.1.png"])
+            self.assertEqual(St.trials(root), {})
+
 if __name__ == "__main__":
     unittest.main()
