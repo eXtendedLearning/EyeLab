@@ -9,8 +9,10 @@ Layout under the root (default ``python/campaign_runs/``, gitignored)::
                       give the Eye estimate of its sheet
     sheets_used.csv   pulled from files/campaign/ on the Beam Pro (optional: run.json carries the same row)
     results/          written here: per source a .json summary, a .csv of hits and a _check.jpg
+    _old/             set aside (the pre-campaign): any folder whose name starts with "_", at any level, is ignored
 
-The sheet of an image is read from its sheet-ID marker; a sheet name in the file or folder name (``M041``) wins.
+The sheet of an image is read from its sheet-ID marker; a sheet in the file name (``P01_021226_M41``) is only a
+cross-check. The participant and the date come from the file name or its folders (``parse_name``).
 Nothing here depends on tkinter (``campaign.gui`` is a thin view on it).
 """
 from __future__ import annotations
@@ -141,12 +143,18 @@ def _run_sheet(meta: Dict[str, str]) -> Optional[str]:
     return m.group(1) if m else None
 
 
+def set_aside(rel: Path) -> bool:
+    """A path under a folder whose name starts with "_" (``_old``): out of the campaign's scope."""
+    return any(part.startswith("_") for part in Path(rel).parts[:-1])
+
+
 def _find(base: Path, name: str) -> List[Path]:
-    """Files called ``name`` under ``base``, not descending into frames/ (thousands of Eye frames per run)."""
+    """Files called ``name`` under ``base``, not descending into frames/ (thousands of Eye frames per run) nor into
+    set-aside folders ("_old")."""
     import os
     out = []
     for d, dirs, files in os.walk(base):
-        dirs[:] = [x for x in dirs if x != "frames"]
+        dirs[:] = [x for x in dirs if x != "frames" and not x.startswith("_")]
         if name in files:
             out.append(Path(d) / name)
     return out
@@ -161,7 +169,7 @@ def discover(root: Path) -> List[Source]:
         if not base.exists():
             continue
         for p in sorted(base.rglob("*")):
-            if not p.is_file():
+            if not p.is_file() or set_aside(p.relative_to(root)):
                 continue
             ext = p.suffix.lower()
             if ext in IMAGE_EXT or ext in REFUSED_EXT:

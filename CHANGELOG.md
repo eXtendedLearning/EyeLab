@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.020<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.021<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,9 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.021) Campaign data folder: any folder whose name starts with `_` (`campaign_runs/_old/`, where the
+  pre-campaign went on 11 Dec) is out of the GUI's and the report's scope, at any level (T7.0 §14.24).
 
 - (0.5.020) Campaign hits: a fine second pass (ink ≥ 0.06 mm²) when the normal pass finds fewer than half the
   targets, for light marks like P05's (0-1/12 found before, 8-12/12 now). Every scan or photo that needs a look is
