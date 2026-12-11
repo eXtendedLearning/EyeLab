@@ -207,11 +207,16 @@ def run_times(run_dir: Path) -> Tuple[Optional[datetime], Optional[datetime], Li
     return _iso(meta.get("start_local", "")), _iso(meta.get("end_local", "")), per
 
 
-def collect_sheets(root: Path, sheets: Sequence[str], as_ar: Sequence[str] = ()) -> List[SheetResult]:
+def collect_sheets(root: Path, sheets: Sequence[str], as_ar: Sequence[str] = (),
+                   participant: Optional[str] = None) -> List[SheetResult]:
     from . import store as St
     trial = St.trials(root)
     latest: Dict[str, dict] = {}
     for r in sorted(St.load_results(root), key=lambda r: r.get("analysed", "")):
+        # a scan named for another participant is not this one's, even on the same sheet number (P011-P014 were
+        # used by P13 in the pre-campaign and by P01/P02 in the campaign)
+        if participant and r.get("file_participant") not in (None, participant):
+            continue
         if r.get("kind") == "scan" and r.get("sheet") in sheets and "error" not in r:
             latest[r["sheet"]] = r
     out = []
@@ -477,7 +482,7 @@ def make(root: Path, participant: str, sheets: Optional[Sequence[str]] = None, a
         sheets = [s.strip() for s in re.split(r"[,; ]+", col(forms.b, "Sheet IDs used")) if s.strip()]
     if not sheets:
         raise SystemExit("no sheets: pass --sheets or fill Form B's 'Sheet IDs used'")
-    res = collect_sheets(root, sheets, as_ar)
+    res = collect_sheets(root, sheets, as_ar, participant)
     day = next((s.run[:8] for s in res if s.run), datetime.now().strftime("%Y%m%d"))
     cal = session_runs(root, day)
     first = min((s.start for s in res if s.start), default=None)

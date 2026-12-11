@@ -8,7 +8,7 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.019<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.020<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
@@ -21,6 +21,13 @@ them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014
   hung ("SyncClose Wait Timeout"). The Eye camera is now started once (`EyeCamera`) and never stopped (T7.0 §14.8).
 
 ### Changed
+
+- (0.5.020) Campaign hits: a fine second pass (ink ≥ 0.06 mm²) when the normal pass finds fewer than half the
+  targets, for light marks like P05's (0-1/12 found before, 8-12/12 now). Every scan or photo that needs a look is
+  flagged (`needs_review`: faint marks, a target without a dot, unassigned dots, name against ID marker) and shown
+  yellow with "CHECK BY HAND" in the GUI until a manual review is saved. Sheet numbers used twice (P011-P014 by P13
+  in the pre-campaign and P01/P02 in the campaign) no longer mix: the overview, the pooled table and the session
+  report go by participant and sheet (T7.0 §14.24).
 
 - (0.5.019) Campaign scans: the participant and the date are read from the file name (`P01_021226_M41.png`, also
   `P01_M41`, `P01_021226_3`, folders `P01` and `021226`) and used when no trial row names the participant. The sheet

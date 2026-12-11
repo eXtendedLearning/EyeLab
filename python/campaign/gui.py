@@ -178,6 +178,7 @@ class App:
         t.tag_configure("pending", foreground="#888")
         t.tag_configure("dir", foreground="#234", font=("Segoe UI", 9, "bold"))
         t.tag_configure("manual", foreground="#0a4fb0")
+        t.tag_configure("review", foreground="#000", background="#ffe08a")   # needs manual analysis
         return t
 
     # ------------------------------------------------------------------ folder
@@ -214,7 +215,9 @@ class App:
                 if t is self.t_sources:
                     keys += self._keys_under(iid)
                 else:
-                    keys += [r["key"] for r in self.results if r.get("sheet") == iid]
+                    sh, who = iid.split("|", 1)
+                    keys += [r["key"] for r in self.results if r.get("sheet") == sh and
+                             (St.trial_of(r, self.trials).get("participant") or "") == who]
         return keys
 
     def reanalyse_selected(self):
@@ -278,7 +281,7 @@ class App:
         sources = St.discover(root)
         sel = set(self.t_sources.selection())
         self.t_sources.delete(*self.t_sources.get_children())
-        n_err = n_pend = 0
+        n_err = n_pend = n_rev = 0
         dir_count = {}
         for s in sources:
             r = by_key.get(s.key)
@@ -300,7 +303,7 @@ class App:
                 num = (lambda v: "-" if hide else St.fmt(v))
                 bias = "-" if hide or not st.get("n") else f"{st['bias_x_mm']:+.2f}, {st['bias_y_mm']:+.2f}"
                 state = []
-                if r.get("missing"):
+                if r.get("missing") and not r.get("needs_review"):
                     state.append(f"no dot: {r['missing']}")
                 if r.get("frames"):
                     state.append(f"{r['frames']} frames")
@@ -314,24 +317,31 @@ class App:
                 elif man:
                     state.insert(0, "manual review is for an older file version")
                 state += [n for n in r.get("notes", []) if not n.startswith("manual review")][:1]
+                if r.get("needs_review"):
+                    state.insert(0, "CHECK BY HAND: " + ", ".join(r["needs_review"]))
                 vals = (KIND_NAME[s.kind], sheet, trial, f"{r.get('found')}/{r.get('targets')}",
                         St.fmt(r.get("fit_rms_mm"), 3), St.fmt(r.get("mm_per_px"), 3), bias,
                         num(st.get("median_mm")), num(st.get("r95_mm")), num(st.get("max_mm")),
                         r.get("extra_dots", ""), "; ".join(state) or "ok")
                 tag = "manual" if r.get("manual") and not r["manual"].get("stale") else ""
+                if r.get("needs_review"):
+                    tag = "review"
+                    n_rev += 1
             parent = self._dir_node(s.key.rsplit("/", 1)[0] if "/" in s.key else "")
             self.t_sources.insert(parent, "end", iid=s.key, text=s.key.rsplit("/", 1)[-1], values=vals,
                                   tags=(tag,))
             d = s.key
             while "/" in d:
                 d = d.rsplit("/", 1)[0]
-                c = dir_count.setdefault(d, [0, 0, 0])
+                c = dir_count.setdefault(d, [0, 0, 0, 0])
                 c[0] += 1
                 c[1] += tag == "pending"
                 c[2] += tag == "err"
-        for d, (n, pend, err) in dir_count.items():
-            self.t_sources.set("dir:" + d, "state", f"{n} sources" + (f", {pend} waiting" if pend else "") +
-                               (f", {err} failed" if err else ""))
+                c[3] += tag == "review"
+        for d, (n, pend, err, rev) in dir_count.items():
+            self.t_sources.set("dir:" + d, "state", (f"{rev} TO CHECK BY HAND, " if rev else "") + f"{n} sources" +
+                               (f", {pend} waiting" if pend else "") + (f", {err} failed" if err else ""))
+            self.t_sources.item("dir:" + d, tags=("dir", "review") if rev else ("dir",))
         for k in sel:
             if self.t_sources.exists(k):
                 self.t_sources.selection_add(k)
@@ -345,16 +355,18 @@ class App:
                     return ""
                 if c.get("too_far"):
                     return f"too far ({St.fmt(c['mm_per_px'])} mm/px)"
-                return f"{c['found']}/{c['targets']}" + ("" if hide else f"  {St.fmt(c['median'])} / {St.fmt(c['r95'])}")
+                return (("CHECK " if c.get("needs_review") else "") + f"{c['found']}/{c['targets']}"
+                        + ("" if hide else f"  {St.fmt(c['median'])} / {St.fmt(c['r95'])}"))
 
             def diff(k):
                 a, b = row.get(k), row.get("scan")
                 if hide or not a or not b or a.get("too_far") or a["bias"][0] is None or b["bias"][0] is None:
                     return ""
                 return f"{a['bias'][0] - b['bias'][0]:+.2f}, {a['bias'][1] - b['bias'][1]:+.2f}"
-            self.t_sheets.insert("", "end", iid=row["sheet"], values=(
+            self.t_sheets.insert("", "end", iid=f"{row['sheet']}|{row.get('participant', '')}", values=(
                 row["sheet"], row.get("participant", ""), row.get("condition", ""), row.get("display", ""),
-                cell("scan"), cell("photo"), cell("eye"), diff("photo"), diff("eye"), row.get("bad_marks", "")))
+                cell("scan"), cell("photo"), cell("eye"), diff("photo"), diff("eye"), row.get("bad_marks", "")),
+                tags=("review",) if any((row.get(k) or {}).get("needs_review") for k in ("scan", "photo")) else ())
         for k in sel:
             if self.t_sheets.exists(k):
                 self.t_sheets.selection_add(k)
@@ -367,7 +379,8 @@ class App:
                     g["n"], St.fmt(g.get("bias_x_mm")), St.fmt(g.get("bias_y_mm")), St.fmt(g.get("sd_x_mm")),
                     St.fmt(g.get("sd_y_mm")), St.fmt(g.get("median_mm")), St.fmt(g.get("rmse_mm")),
                     St.fmt(g.get("r95_mm")), St.fmt(g.get("max_mm"))))
-        self.counts.set(f"{len(sources)} sources, {len(self.results)} analysed, {n_pend} waiting, {n_err} failed, "
+        self.counts.set((f"{n_rev} TO CHECK BY HAND (yellow), " if n_rev else "") +
+                        f"{len(sources)} sources, {len(self.results)} analysed, {n_pend} waiting, {n_err} failed, "
                         f"{len(self.trials)} trials known")
         self._show_detail()
         self._show_preview(keep_view=True)
