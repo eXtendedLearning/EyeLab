@@ -266,15 +266,38 @@ def analyse(root: Path, src: Source) -> dict:
             Hm.write_csv(res, out.with_suffix(".csv"))
             cv2.imwrite(str(out.with_name(out.stem + "_check.jpg")), Hm.annotate(rect, res, 10.0),
                         [cv2.IMWRITE_JPEG_QUALITY, 85])
-            r = {"sheet": res.sheet, **_summary(res.hits, res.extra_dots, res.fit_points, res.fit_rms_mm,
-                                                res.mm_per_px, res.notes)}
+            r = {"sheet": res.sheet, "detection": res.detection,
+                 **_summary(res.hits, res.extra_dots, res.fit_points, res.fit_rms_mm, res.mm_per_px, res.notes)}
             if manual:
                 r["manual"] = manual
+            why = review_reasons(r)
+            if why:
+                r["needs_review"] = why
         base.update(r)
     except Exception as e:   # recorded, not retried until the file changes
         base.update({"sheet": src.sheet_hint, "error": f"{type(e).__name__}: {e}"})
     out.write_text(json.dumps(base, indent=1), encoding="utf-8")
     return base
+
+
+def review_reasons(r: dict) -> List[str]:
+    """Why a scan or photo result should be checked in Manual analysis; empty once a review of this file version
+    is applied (the person has looked at every target)."""
+    man = r.get("manual")
+    if man and not man.get("stale"):
+        return []
+    why = []
+    if r.get("detection") == "fine":
+        why.append("faint marks")
+    if r.get("missing"):
+        why.append(f"no dot at {', '.join(map(str, r['missing']))}")
+    if r.get("extra_dots"):
+        why.append(f"{r['extra_dots']} unassigned dot{'s' if r['extra_dots'] > 1 else ''}")
+    if any("ID MARKER SAYS" in n or "marker not read" in n for n in r.get("notes", [])):
+        why.append("sheet name vs ID marker")
+    if man and man.get("stale"):
+        why.append("review is for an older file version")
+    return why
 
 
 def _analyse_eye(root: Path, src: Source, out: Path) -> dict:
@@ -294,7 +317,7 @@ def _analyse_eye(root: Path, src: Source, out: Path) -> dict:
     calib = str(EYE_CAMERA) if EYE_CAMERA.exists() else None
     for fp in frames:
         try:
-            res, rect = Hm.analyse(fp, src.sheet_hint, calib=calib)
+            res, rect = Hm.analyse(fp, src.sheet_hint, calib=calib, fine_ink_mm2=None)   # no faint pass: Eye noise
         except Exception as e:
             notes.append(f"{fp.name}: {e}")
             continue
@@ -370,42 +393,49 @@ def trials(root: Path) -> Dict[str, dict]:
 
 def trial_of(r: dict, trial_map: Dict[str, dict]) -> dict:
     """The trial row of a result's sheet; without one (runs not pulled here) the participant written in the file
-    name stands in, marked participant_from = "file name"."""
+    name stands in, marked participant_from = "file name". Sheet numbers were used again across sessions (P011-P014
+    by P13 in the pre-campaign and by P01/P02 in the campaign), so a trial row of another participant than the file
+    name's is not this scan's trial."""
     t = dict(trial_map.get(r.get("sheet") or "", {}))
-    if not t.get("participant") and r.get("file_participant"):
+    fp = r.get("file_participant")
+    if fp and t.get("participant") and t["participant"] != fp:
+        t = {}
+    if not t.get("participant") and fp:
         t["participant"] = r["file_participant"]
         t["participant_from"] = "file name"
     return t
 
 
 def by_sheet(results: List[dict], trial_map: Dict[str, dict]) -> List[dict]:
-    """One row per sheet: its trial and, per source kind, the latest result's median and R95."""
-    rows: Dict[str, dict] = {}
+    """One row per sheet and participant: its trial and, per source kind, the latest result's median and R95."""
+    rows: Dict[Tuple[str, str], dict] = {}
     for r in sorted(results, key=lambda r: r.get("analysed", "")):
         sh = r.get("sheet")
         if not sh or "error" in r:
             continue
-        row = rows.setdefault(sh, {"sheet": sh})
+        who = trial_of(r, trial_map).get("participant") or ""
+        row = rows.setdefault((sh, who), {"sheet": sh})
         row.update({k: v for k, v in trial_of(r, trial_map).items() if k != "sheet" and v and not row.get(k)})
         if r.get("too_far"):
             row[r["kind"]] = {"too_far": True, "mm_per_px": r.get("mm_per_px")}
             continue
         st = r.get("stats", {})
         row[r["kind"]] = {"found": r.get("found"), "targets": r.get("targets"), "median": st.get("median_mm"),
-                          "r95": st.get("r95_mm"), "bias": (st.get("bias_x_mm"), st.get("bias_y_mm"))}
+                          "r95": st.get("r95_mm"), "bias": (st.get("bias_x_mm"), st.get("bias_y_mm")),
+                          "needs_review": r.get("needs_review", [])}
     return [rows[k] for k in sorted(rows)]
 
 
 def pooled(root: Path, results: List[dict], trial_map: Dict[str, dict]) -> List[dict]:
     """Per participant, condition, display and source kind: every hit pooled (the latest result per sheet+kind)."""
     from . import hits as Hm
-    latest: Dict[Tuple[str, str], dict] = {}
+    latest: Dict[Tuple[str, str, str], dict] = {}
     for r in sorted(results, key=lambda r: r.get("analysed", "")):
         if r.get("sheet") and "error" not in r and not r.get("too_far"):
-            latest[(r["sheet"], r["kind"])] = r
+            latest[(trial_of(r, trial_map).get("participant") or "", r["sheet"], r["kind"])] = r
     groups: Dict[tuple, List[Tuple[float, float]]] = defaultdict(list)
     sheets: Dict[tuple, set] = defaultdict(set)
-    for (sh, kind), r in latest.items():
+    for (_, sh, kind), r in latest.items():
         t = trial_of(r, trial_map)
         key = (t.get("participant", "?") or "?", t.get("condition", sh[0]) or sh[0], t.get("display", ""), kind)
         csv_path = Path(r["_json"]).with_suffix(".csv")

@@ -35,7 +35,7 @@ class TestReview(unittest.TestCase):
         T = {t.n: (t.x, t.y) for t in sh.targets}
         dots = [(T[n][0] + 0.8, T[n][1] - 0.5, 30, 1.0) for n in T if n not in (1, 2)]
         faint = (T[1][0] - 1.2, T[1][1] + 0.7)
-        dots.append((faint[0], faint[1], 200, 1.0))           # too faint for the automatic rule
+        dots.append((faint[0], faint[1], 235, 1.0))           # too faint for both passes (contrast < 25)
         dirt = (T[2][0] + 4.0, T[2][1] + 3.0)
         dots.append((dirt[0], dirt[1], 60, 0.8))              # a fleck the detector takes for target 2's dot
         with tempfile.TemporaryDirectory() as tmp:
@@ -47,6 +47,7 @@ class TestReview(unittest.TestCase):
             self.assertNotIn("error", r0, r0.get("error"))
             self.assertIn(1, r0["missing"])
             self.assertNotIn(2, r0["missing"])                # the fleck was taken for a hit
+            self.assertIn("no dot at 1", r0["needs_review"])  # highlighted for manual analysis
 
             rj = St.result_path(root, src)
             from campaign import hits as Hm
@@ -65,6 +66,7 @@ class TestReview(unittest.TestCase):
             self.assertEqual(r1["missing"], [2])
             self.assertEqual(r1["found"], 11)
             self.assertEqual(r1["extra_dots"], 0)            # the rejected fleck is not an extra dot either
+            self.assertNotIn("needs_review", r1)               # reviewed: no longer highlighted
             # the review file is not taken for a result
             self.assertEqual(len(St.load_results(root)), 1)
 
@@ -78,6 +80,7 @@ class TestReview(unittest.TestCase):
             self.assertTrue(r2["manual"]["stale"])
             self.assertIn(1, r2["missing"])
             self.assertTrue(any("older version" in n for n in r2["notes"]))
+            self.assertIn("review is for an older file version", r2["needs_review"])
             rv = json.loads(Rv.review_path(rj).read_text(encoding="utf-8"))
             self.assertEqual(rv["note"], "fleck at 2")
 

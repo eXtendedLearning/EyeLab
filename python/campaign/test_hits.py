@@ -10,12 +10,12 @@ from campaign import hits as Hm
 from campaign import sheets as S
 
 
-def _photo(sh, offsets, ppm=300 / 25.4, dot_mm=1.0, seed=0, persp=0.06, blur=0.8, noise=3.0):
+def _photo(sh, offsets, ppm=300 / 25.4, dot_mm=1.0, seed=0, persp=0.06, blur=0.8, noise=3.0, dot_grey=40):
     """Render, draw dots at target + offset (model frame mm: x right, y up), warp like a hand-held photo."""
     page = S.render(sh, ppm).astype(np.float32)
     for t, (dx, dy) in zip(sh.targets, offsets):
         c = ((t.x + dx) * ppm, (t.y - dy) * ppm)
-        cv2.circle(page, (int(round(c[0] * 16)), int(round(c[1] * 16))), int(round(dot_mm / 2 * ppm * 16)), 40,
+        cv2.circle(page, (int(round(c[0] * 16)), int(round(c[1] * 16))), int(round(dot_mm / 2 * ppm * 16)), dot_grey,
                    -1, cv2.LINE_AA, 4)
     h, w = page.shape
     rng = np.random.default_rng(seed)
@@ -113,6 +113,36 @@ class TestHits(unittest.TestCase):
         self.assertEqual(res.sheet, "M041")
         self.assertIn("ID MARKER SAYS M041", res.notes[0])
         self.assertEqual(len([h for h in res.hits if h.hit is not None]), len(sh.targets))
+
+    def test_faint_marks_found_by_the_second_pass_and_flagged(self):
+        """Participant 5's light marks (ink 0.09-0.20 mm²): missed by the normal pass, found by the fine one."""
+        sh = S.sheet("M", 57)
+        rng = np.random.default_rng(3)
+        offs = [tuple(v) for v in rng.uniform(-5, 5, (len(sh.targets), 2))]
+        img = _photo(sh, offs, persp=0.0, dot_mm=0.6, dot_grey=150, noise=1.5)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "P05_041226_M57.png"
+            cv2.imwrite(str(f), img)
+            first, _ = Hm.analyse(f, fine_ink_mm2=None)
+            res, _ = Hm.analyse(f)
+        self.assertEqual(first.detection, "normal")
+        self.assertLess(sum(h.hit is not None for h in first.hits), len(sh.targets) // 2)
+        self.assertEqual(res.detection, "fine")
+        self.assertTrue(any(n.startswith("faint marks") for n in res.notes), res.notes)
+        self.assertFalse(res.extra_dots)
+        for h, o in zip(res.hits, offs):
+            self.assertIsNotNone(h.hit, h.n)
+            self.assertLess(np.hypot(h.err[0] - o[0], h.err[1] - o[1]), 0.15, h.n)
+
+    def test_full_first_pass_skips_the_fine_one(self):
+        sh = S.sheet("M", 41)
+        img = _photo(sh, [(1.0, -1.0)] * len(sh.targets), persp=0.0)
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "scan.png"
+            cv2.imwrite(str(f), img)
+            res, _ = Hm.analyse(f)
+        self.assertEqual(res.detection, "normal")
+        self.assertFalse(any(n.startswith("faint marks") for n in res.notes))
 
     def test_eye_like_low_resolution(self):
         # Eye at about 30 cm: ~0.5 mm/px; a 1 mm dot is 2 px. Expect a first estimate, not the final number.

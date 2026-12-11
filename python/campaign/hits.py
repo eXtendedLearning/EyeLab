@@ -51,6 +51,7 @@ class Result:
     fit_rms_mm: float
     mm_per_px: float                     # image resolution on the sheet (median)
     notes: List[str] = field(default_factory=list)
+    detection: str = "normal"            # "fine": the faint-mark pass found more hits (check by hand)
 
 
 def load_sheet(name_or_number) -> S.Sheet:
@@ -163,6 +164,14 @@ def label_mask(sh: S.Sheet, ppmm: float, shape) -> np.ndarray:
 
 
 MIN_INK_MM2 = 0.22   # black-equivalent ink of a pen dot (scan 2026-11-26: dots 0.28-0.67, paper flecks <= 0.19)
+# Second pass for a sheet whose marks are light: only when the first pass finds fewer than half the targets.
+# Campaign participant 5 (4 Dec, less ink on the hammer) left dots of 0.07-0.20 mm² ink, plainly visible; the
+# flecks on the 600 dpi campaign scans are 0.02-0.03, but the pre-campaign scans (26 Nov, 1 Dec) have flecks of the
+# same ink and size as those dots (up to 0.18 mm² ink, 0.36 mm² area), so no rule tells them apart. Hence the
+# trigger (a sheet with most dots found keeps the first pass, its gaps flagged) and every fine sheet is flagged for
+# manual analysis.
+FINE_INK_MM2 = 0.06
+FINE_BELOW = 0.5     # fraction of targets the first pass must miss to try the fine pass
 MAX_ELONGATION = 3.5  # fibres in the paper are long and thin; a pen dot is round (dots 1.1-2.2)
 
 
@@ -253,7 +262,8 @@ def load_camera(path) -> Tuple[np.ndarray, np.ndarray]:
 
 
 def analyse(image_path, sheet: Optional[str] = None, ppmm: float = 10.0, max_mm: float = 40.0,
-            calib: Optional[str] = None) -> Tuple[Result, np.ndarray]:
+            calib: Optional[str] = None, fine_ink_mm2: Optional[float] = FINE_INK_MM2) -> Tuple[Result, np.ndarray]:
+    """Hits on one image of a sheet. ``fine_ink_mm2``: the faint-mark second pass (None: first pass only)."""
     img = cv2.imread(str(image_path), cv2.IMREAD_UNCHANGED)
     if img is None:
         raise FileNotFoundError(image_path)
@@ -285,7 +295,16 @@ def analyse(image_path, sheet: Optional[str] = None, ppmm: float = 10.0, max_mm:
     rect = rectify(gray, H, ppmm)
     dots = find_dots(rect, sh, ppmm, mmpx)
     hits, extra = assign(sh, dots, max_mm)
-    return Result(sh.name, str(image_path), hits, extra, npts, rms, mmpx, notes), rect
+    detection = "normal"
+    n1 = sum(h.hit is not None for h in hits)
+    if fine_ink_mm2 is not None and n1 < FINE_BELOW * len(hits):
+        f_hits, f_extra = assign(sh, find_dots(rect, sh, ppmm, mmpx, min_ink_mm2=fine_ink_mm2), max_mm)
+        n2 = sum(h.hit is not None for h in f_hits)
+        if n2 > n1:
+            hits, extra, detection = f_hits, f_extra, "fine"
+            notes.append(f"faint marks: the normal pass found {n1}/{len(hits)}, the fine pass (ink >= "
+                         f"{fine_ink_mm2:.2f} mm²) {n2}/{len(hits)}")
+    return Result(sh.name, str(image_path), hits, extra, npts, rms, mmpx, notes, detection), rect
 
 
 def write_csv(res: Result, path) -> None:

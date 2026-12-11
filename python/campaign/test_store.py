@@ -168,9 +168,37 @@ class TestStore(unittest.TestCase):
     def test_participant_from_the_file_name_when_no_trial_row(self):
         r = {"sheet": "M041", "file_participant": "P01"}
         self.assertEqual(St.trial_of(r, {})["participant"], "P01")
-        self.assertEqual(St.trial_of(r, {"M041": {"participant": "P02"}})["participant"], "P02")
+        self.assertEqual(St.trial_of(r, {"M041": {"participant": "P01", "display": "pool"}})["display"], "pool")
+        self.assertEqual(St.trial_of(r, {"M041": {"participant": "P02"}})["participant"], "P01")   # not its trial
         rows = St.by_sheet([{**r, "kind": "scan", "stats": {"median_mm": 1.0}}], {})
         self.assertEqual(rows[0]["participant"], "P01")
+
+    def test_review_reasons(self):
+        ok = {"detection": "normal", "missing": [], "extra_dots": 0, "notes": []}
+        self.assertEqual(St.review_reasons(ok), [])
+        self.assertEqual(St.review_reasons({**ok, "detection": "fine"}), ["faint marks"])
+        self.assertEqual(St.review_reasons({**ok, "missing": [3, 7], "extra_dots": 1}),
+                         ["no dot at 3, 7", "1 unassigned dot"])
+        self.assertEqual(St.review_reasons({**ok, "notes": ["NAME SAYS M059, ID MARKER SAYS M060: ..."]}),
+                         ["sheet name vs ID marker"])
+        reviewed = {**ok, "detection": "fine", "missing": [3], "manual": {"pinned": 1}}
+        self.assertEqual(St.review_reasons(reviewed), [])
+        self.assertIn("review is for an older file version",
+                      St.review_reasons({**reviewed, "manual": {"stale": True}}))
+
+    def test_same_sheet_number_two_participants(self):
+        """P011 was hit by P13 in the pre-campaign and by P01 in the campaign: two rows, each its own trial."""
+        trials = {"P011": {"participant": "P13", "condition": "P", "display": "pool"}}
+        pre = {"sheet": "P011", "kind": "scan", "analysed": "2026-12-01 10:00:00", "stats": {"median_mm": 2.7},
+               "file_participant": "P13"}
+        camp = {"sheet": "P011", "kind": "scan", "analysed": "2026-12-11 10:00:00", "stats": {"median_mm": 2.4},
+                "file_participant": "P01"}
+        self.assertEqual(St.trial_of(camp, trials)["participant"], "P01")
+        self.assertNotIn("display", St.trial_of(camp, trials))     # P13's trial row is not P01's
+        self.assertEqual(St.trial_of(pre, trials)["display"], "pool")
+        rows = St.by_sheet([pre, camp], trials)
+        self.assertEqual(sorted((r["sheet"], r["participant"], r["scan"]["median"]) for r in rows),
+                         [("P011", "P01", 2.4), ("P011", "P13", 2.7)])
 
 if __name__ == "__main__":
     unittest.main()
