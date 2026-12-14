@@ -376,15 +376,21 @@ USED_FIELDS = ("sheet", "participant", "condition", "display", "protocol", "run"
                "local_time")
 
 
-def trials(root: Path) -> Dict[str, dict]:
-    """sheet -> trial row (participant, condition, display, …): sheets_used*.csv first, then the runs' run.json."""
+TrialKey = Tuple[str, str]   # (sheet, participant)
+TrialMap = Dict[TrialKey, dict]
+
+
+def trials(root: Path) -> TrialMap:
+    """(sheet, participant) -> trial row (condition, display, run, ...): sheets_used*.csv first, then the runs'
+    run.json. Keyed per participant because printed sheet IDs were used again across participants (campaign 0.5:
+    P11-P17 reused the sets of P01-P06, P09/P10 reused P017-P020; P13's pre-campaign reused P011-P014)."""
     root = Path(root)
-    out: Dict[str, dict] = {}
+    out: TrialMap = {}
     for p in sorted(root.glob("sheets_used*.csv")):
         with open(p, newline="", encoding="utf-8") as f:
             for r in csv.DictReader(f):
                 if r.get("sheet"):
-                    out[r["sheet"]] = {k: r.get(k, "") for k in USED_FIELDS}
+                    out[(r["sheet"], r.get("participant", ""))] = {k: r.get(k, "") for k in USED_FIELDS}
     runs = root / "runs"
     if runs.exists():
         for rj in sorted(_find(runs, "run.json")):
@@ -395,21 +401,31 @@ def trials(root: Path) -> Dict[str, dict]:
             head = "sheet,participant,condition,display,protocol,run,sheet_digest,targets_shown,next_presses," \
                    "bad_marks,aborted,local_time".split(",")
             d = dict(zip(head, vals))
-            out.setdefault(d["sheet"], {k: d.get(k, "") for k in USED_FIELDS})
+            out.setdefault((d["sheet"], d.get("participant", "")), {k: d.get(k, "") for k in USED_FIELDS})
     return out
 
 
-def trial_of(r: dict, trial_map: Dict[str, dict]) -> dict:
-    """The trial row of a result's sheet; without one (runs not pulled here) the participant written in the file
-    name stands in, marked participant_from = "file name". Sheet numbers were used again across sessions (P011-P014
-    by P13 in the pre-campaign and by P01/P02 in the campaign), so a trial row of another participant than the file
-    name's is not this scan's trial."""
-    t = dict(trial_map.get(r.get("sheet") or "", {}))
+def trial_for(trial_map: TrialMap, sheet: str, participant: Optional[str] = None, key: str = "") -> dict:
+    """The trial row of one sheet. With a participant: that participant's row only. Without one: the row whose run
+    folder is named in ``key`` (an Eye result's run), else the sheet's only row; {} when it stays ambiguous."""
+    if participant:
+        return dict(trial_map.get((sheet, participant), {}))
+    cands = [t for (sh, _), t in trial_map.items() if sh == sheet]
+    if key:
+        by_run = [t for t in cands if t.get("run") and t["run"] in key]
+        if by_run:
+            cands = by_run
+    return dict(cands[0]) if len(cands) == 1 else {}
+
+
+def trial_of(r: dict, trial_map: TrialMap) -> dict:
+    """The trial row of a result: looked up by (sheet, participant written in the file name), so a trial row of
+    another participant on the same sheet ID is never taken for this scan's. Without a trial row (runs not pulled
+    here) the file name's participant stands in, marked participant_from = "file name"."""
     fp = r.get("file_participant")
-    if fp and t.get("participant") and t["participant"] != fp:
-        t = {}
+    t = trial_for(trial_map, r.get("sheet") or "", fp, r.get("key", ""))
     if not t.get("participant") and fp:
-        t["participant"] = r["file_participant"]
+        t["participant"] = fp
         t["participant_from"] = "file name"
     return t
 

@@ -220,7 +220,7 @@ def collect_sheets(root: Path, sheets: Sequence[str], as_ar: Sequence[str] = (),
             latest[r["sheet"]] = r
     out = []
     for sh in sheets:
-        t = trial.get(sh, {})
+        t = St.trial_for(trial, sh, participant)
         cond = "AR" if sh in as_ar else _cond(t.get("condition", "P" if sh.startswith("P") else "A"))
         res = SheetResult(sh, cond, t.get("display", ""), t.get("run", ""))
         r = latest.get(sh)

@@ -105,7 +105,7 @@ class TestStore(unittest.TestCase):
             self.assertLess(worst(eye), 0.6)   # Eye-like 0.45 mm/px, median of 4 frames
 
             trials = St.trials(root)
-            self.assertEqual(trials["M043"]["participant"], "P01")
+            self.assertEqual(trials[("M043", "P01")]["participant"], "P01")
             rows = St.by_sheet(list(res.values()), trials)
             self.assertEqual([r["sheet"] for r in rows], ["M043"])
             self.assertEqual(set(k for k in ("scan", "photo", "eye") if k in rows[0]), {"scan", "photo", "eye"})
@@ -168,7 +168,7 @@ class TestStore(unittest.TestCase):
     def test_participant_from_the_file_name_when_no_trial_row(self):
         r = {"sheet": "M041", "file_participant": "P01"}
         self.assertEqual(St.trial_of(r, {})["participant"], "P01")
-        self.assertEqual(St.trial_of(r, {"M041": {"participant": "P01", "display": "pool"}})["display"], "pool")
+        self.assertEqual(St.trial_of(r, {("M041", "P01"): {"participant": "P01", "display": "pool"}})["display"], "pool")
         self.assertEqual(St.trial_of(r, {"M041": {"participant": "P02"}})["participant"], "P01")   # not its trial
         rows = St.by_sheet([{**r, "kind": "scan", "stats": {"median_mm": 1.0}}], {})
         self.assertEqual(rows[0]["participant"], "P01")
@@ -188,7 +188,7 @@ class TestStore(unittest.TestCase):
 
     def test_same_sheet_number_two_participants(self):
         """P011 was hit by P13 in the pre-campaign and by P01 in the campaign: two rows, each its own trial."""
-        trials = {"P011": {"participant": "P13", "condition": "P", "display": "pool"}}
+        trials = {("P011", "P13"): {"participant": "P13", "condition": "P", "display": "pool"}}
         pre = {"sheet": "P011", "kind": "scan", "analysed": "2026-12-01 10:00:00", "stats": {"median_mm": 2.7},
                "file_participant": "P13"}
         camp = {"sheet": "P011", "kind": "scan", "analysed": "2026-12-11 10:00:00", "stats": {"median_mm": 2.4},
@@ -199,6 +199,24 @@ class TestStore(unittest.TestCase):
         rows = St.by_sheet([pre, camp], trials)
         self.assertEqual(sorted((r["sheet"], r["participant"], r["scan"]["median"]) for r in rows),
                          [("P011", "P01", 2.4), ("P011", "P13", 2.7)])
+
+    def test_sheet_reused_by_three_participants(self):
+        """Campaign 0.5: P019 was used by P10, P15 and P05; each scan gets its own participant's trial row."""
+        trials = {("P019", p): {"sheet": "P019", "participant": p, "condition": "P", "run": run}
+                  for p, run in (("P10", "20261203_130001_mark"), ("P15", "20261203_160001_mark"),
+                                 ("P05", "20261204_150001_mark"))}
+        for p, run in (("P10", "20261203_130001_mark"), ("P15", "20261203_160001_mark"), ("P05", "20261204_150001_mark")):
+            self.assertEqual(St.trial_of({"sheet": "P019", "file_participant": p}, trials)["run"], run)
+        # an Eye result names no participant in a file name: its run folder decides
+        eye = {"sheet": "P019", "kind": "eye", "key": "runs/BeamProRuns/20261203_160001_mark"}
+        self.assertEqual(St.trial_of(eye, trials)["participant"], "P15")
+        # ambiguous without participant or run: no trial row rather than a wrong one
+        self.assertEqual(St.trial_of({"sheet": "P019"}, trials), {})
+        rows = St.by_sheet([{"sheet": "P019", "kind": "scan", "analysed": str(i), "file_participant": p,
+                             "stats": {"median_mm": float(i)}} for i, p in enumerate(("P10", "P15", "P05"))], trials)
+        self.assertEqual(sorted((r["participant"], r["run"]) for r in rows),
+                         [("P05", "20261204_150001_mark"), ("P10", "20261203_130001_mark"),
+                          ("P15", "20261203_160001_mark")])
 
     def test_set_aside_folders_are_ignored(self):
         with tempfile.TemporaryDirectory() as tmp:
