@@ -7,9 +7,9 @@ This folder holds the **committed, public-safe** engineering documentation for E
 1. **`../CONTEXT.md`** — verified facts: the XREAL XR Plugin 3.1.0 surface, resolved decisions, Android settings and why, the open-issues board.
 2. **`HARDWARE.md`** and **`CAPABILITIES.md`** — what hardware is in hand and what is known to work on it (dated, with evidence).
 3. **`tasks/T7.0-campaign-0.5.md`** — the current work: campaign 0.5 (objectives, literature, gates C0-C8, sheets, hit analysis, the 0.5.000 build, lab materials, hand-off to Claude Code §14).
-4. **`BEAMPRO-HANDOVER-2026-11-10.md`** — the Beam Pro plan and its gate table (B0, BS, B1, …); the `tasks/T6.*` files execute those gates.
+4. **`tasks/T6-beampro-gates.md`** — the Beam Pro gates T6.0-T6.13 (plan, protocols, dated results) in one file: the system characterisation before the campaign.
 5. **`adr/`** — architecture decisions; ADR-0001 (bridging staircase) and ADR-0004 (pose on the Beam Pro) are accepted.
-6. **`tasks/T2.6-implementation-checklist.md`** — the XREAL application plan (bridge, `EwmaStructureAnchor`, calibration scene). Its class names are contracts; its code stubs are intent.
+6. **`../experiment/`** — what is needed to run the campaign again: protocol and guide, sheets, questionnaires, calibration prints.
 
 Project wiki (EN/IT): **`wiki/index.html`**, a navigable summary of the system, the validation campaign, the XREAL work and the decision record. Sources in `wiki/src/`, rebuild with `python docs/wiki/build_wiki.py`. Where it disagrees with the documents here, the documents win.
 
@@ -21,9 +21,6 @@ docs/
 ├── HARDWARE.md                                  # machines and the glasses, what each can do
 ├── CAPABILITIES.md                              # dated capability matrix with evidence labels
 ├── VERSIONING.md                                # build numbering policy
-├── BEAMPRO-HANDOVER-2026-11-10.md               # Beam Pro plan and gate table (current)
-├── XREAL-PC-GATES-G1-G3.md                      # PC-beta gate project guide and run log §1-26 (paused 2026-11-10)
-├── NEBULA-WINDOWS-AUDIT-2026-09-21.md           # Windows native route (historical; cited by python/xreal_native*.py)
 ├── validation.md                                # baseline validation protocol (python/validation/)
 ├── validation-campaign.md                       # step-by-step campaign guide (validation.bat)
 ├── wiki/                                        # EN/IT project wiki
@@ -33,8 +30,7 @@ docs/
 │   ├── 0003-eye-pov-rigid-coupling.draft.md     # proposed (S0-S6 stage ladder)
 │   └── 0004-on-device-pose-beampro.md           # accepted 2026-11-19
 └── tasks/
-    ├── T2.6-implementation-checklist.md         # XREAL application plan
-    ├── T6.0 … T6.13                             # Beam Pro gates, one file per session, results inside
+    ├── T6-beampro-gates.md                      # Beam Pro gates T6.0-T6.13, one section per session, results inside
     └── T7.0-campaign-0.5.md                     # campaign 0.5: plan, gates, build, hand-off (current)
 ```
 
@@ -42,7 +38,7 @@ ADRs are numbered sequentially (`NNNN-kebab-case-title.md`), Nygard format, appe
 
 ## Removed documents
 
-Retired on 2026-11-19 because their work is finished or superseded. Each is still in git; read one with `git show 5e9a386:<path>` (5e9a386 = build 0.4.004, the last commit that holds all of them). Their conclusions live on where the right column says.
+Retired because their work is finished or superseded. Each is still in git. The first group (2026-11-19) is read with `git show 5e9a386:<path>` (5e9a386 = build 0.4.004); the documents retired on 2026-12-16 (build 0.5.024) with `git show "$(git rev-list -n 1 HEAD -- <path>)^:<path>"`. Their conclusions live on where the right column says.
 
 | Path | What it was | Where its content lives now |
 |---|---|---|
@@ -53,6 +49,11 @@ Retired on 2026-11-19 because their work is finished or superseded. Each is stil
 | `docs/XREAL-PC-BETA-2026-10-09.md` | first look at the XREAL 3.1.2 PC beta | followed up by `XREAL-PC-GATES-G1-G3.md`; capabilities in `CAPABILITIES.md` |
 | `docs/ar-freeze-diagnostics.md` | 2026-09-18/19 GUI freeze on `Start AR` | fixed 2026-09-19 (`camera_utils.CameraOpener`, paced reader); remaining item on the open-issues board |
 | `docs/tasks/T5.1-eye-latency.md` | Eye latency plan for the PC gate project | closed as paused at 0.3.010; results in `XREAL-PC-GATES-G1-G3.md` §23-26, continued as T6.1 on the Beam Pro |
+| `docs/BEAMPRO-HANDOVER-2026-11-10.md` | hand-over from the PC gates to the Beam Pro: state on the Surface, decisions, Beam Pro gate table | gate table at the top of `tasks/T6-beampro-gates.md`; decisions in `AGENTS.md` and the ADRs; Surface results in `CAPABILITIES.md` and `CHANGELOG.md` (0.3.x) |
+| `docs/XREAL-PC-GATES-G1-G3.md` | guide and run log §1-26 of the PC-beta gate project (`unity_projects/xreal_pc_gates/`, paused 2026-11-10); still cited by that project's code | per-build results in `CHANGELOG.md` (0.2.003-0.3.010); capabilities in `CAPABILITIES.md` rows 16-18 and `HARDWARE.md` |
+| `docs/NEBULA-WINDOWS-AUDIT-2026-09-21.md` | Windows native route (vendor DLLs, S0-S3b); still cited by `python/xreal_native*.py`, `xreal_glasses.py`, `xreal_imu.py` | dead end (licence-gated IMU, identity head pose): `CONTEXT.md` "XREAL Eye access routes", `CAPABILITIES.md` |
+| `docs/tasks/T2.6-implementation-checklist.md` | XREAL application plan with an off-device pose bridge (`EwmaStructureAnchor`, calibration scene); never implemented | superseded by ADR-0004 (pose on the Beam Pro) and the Beam Pro app in `eyelab_xreal/Assets/EyeLab/Probes/` |
+| `docs/tasks/T6.0-…` to `T6.13-…md` (14 files) | one file per Beam Pro session | merged unchanged into `docs/tasks/T6-beampro-gates.md` |
 
 ## Conventions
 

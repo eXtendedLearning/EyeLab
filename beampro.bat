@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 REM EyeLab Beam Pro probes (T6.0 gate BS, T6.1 gate B1) - menu.
-REM Guide: docs\tasks\T6.0-beampro-bringup.md and docs\tasks\T6.1-eye-chain-latency.md
+REM Guide: docs\tasks\T6-beampro-gates.md (T6.0, T6.1)
 REM Every adb command here is read-only on the device, or acts on the EyeLab app's own storage.
 
 set "PROJECT_DIR=%~dp0"

@@ -79,7 +79,7 @@ The XREAL SDK lives at `eyelab_xreal/Packages/com.xreal.xr/` and is gitignored (
 - USB-configuration changes on the glasses.
 - Deciding to change the ADR-001 bridge (Step C → A → B).
 
-*History:* 2026-10-09 to 2026-11-10 the Unity CLI was allowed only for the PC gate project (`docs/XREAL-PC-GATES-G1-G3.md` §1), and an agent could not build an APK or deploy. The rules above replace that.
+*History:* 2026-10-09 to 2026-11-10 the Unity CLI was allowed only for the PC gate project (the retired `XREAL-PC-GATES-G1-G3.md` §1), and an agent could not build an APK or deploy. The rules above replace that.
 
 ## Commits
 
@@ -111,4 +111,4 @@ These have cost real work before. Read them before writing anything.
 
 ## Open work
 
-`CONTEXT.md` holds the live open-issues board. The two largest known items are the T2.6 XREAL bring-up (`docs/tasks/T2.6-implementation-checklist.md` — treat its code stubs as intent, re-verify the SDK surface before copying) and the deferred findings of the 2026-10-08 audit (F04, F07, F09, F10, F12), now listed on that board. Retired documents are listed, with the commit that still holds them, in `docs/README.md` "Removed documents".
+`CONTEXT.md` holds the live open-issues board. The current work is campaign 0.5 (`docs/tasks/T7.0-campaign-0.5.md`); the largest known open item is the deferred findings of the 2026-10-08 audit (F04, F07, F09, F10, F12), now listed on that board. Retired documents are listed, with the commit that still holds them, in `docs/README.md` "Removed documents".

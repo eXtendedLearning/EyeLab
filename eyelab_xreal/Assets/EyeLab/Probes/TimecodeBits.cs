@@ -1,6 +1,6 @@
 // Generated from OpenCV cv2.aruco DICT_6X6_1000 (generateImageMarker, 8 cells incl. border).
 // Bit 35 is the top-left inner cell, row-major, 1 = white. Do not edit by hand: regenerate with the
-// snippet in docs/tasks/T6.1-eye-chain-latency.md if the dictionary ever changes.
+// snippet in docs/tasks/T6-beampro-gates.md (T6.1) if the dictionary ever changes.
 namespace EyeLab.Probes
 {
     public static class TimecodeBits
