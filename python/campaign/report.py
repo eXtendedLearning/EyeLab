@@ -5,7 +5,7 @@
 Inputs, all in the campaign data folder (``python/campaign_runs``, gitignored):
 - ``results/``: the scan analyses of the sheets (the GUI's, with the manual review applied);
 - ``sheets_used.csv`` and ``runs/BeamProRuns/``: condition per sheet and the trial runs (times per target);
-- ``forms/form_a.csv``, ``form_b.csv``, ``form_c.csv``: each form's response sheet downloaded as CSV (exported as CSV), header row as online questionnaires writes it. Columns are found by their question text.
+- ``questionnaires/form_a.csv`` (``forms/`` in data folders made before 0.5.023), ``form_b.csv``, ``form_c.csv``: each form's response sheet downloaded as CSV (exported as CSV), header row as online questionnaires writes it. Columns are found by their question text.
 
 The scoring functions have no reportlab or matplotlib dependency (tested in ``test_report.py``).
 """
@@ -477,7 +477,8 @@ def make(root: Path, participant: str, sheets: Optional[Sequence[str]] = None, a
          out: Optional[Path] = None, extra: Optional[Dict[str, object]] = None, compare: Optional[str] = None) -> Path:
     """Collect and build: the sheets default to Form B's "Sheet IDs used"; the day is the first sheet's run day."""
     root = Path(root)
-    forms = Forms(*(read_form(root / "forms" / f"form_{x}.csv", participant) for x in "abc"))
+    qdir = root / "questionnaires" if (root / "questionnaires").is_dir() else root / "forms"
+    forms = Forms(*(read_form(qdir / f"form_{x}.csv", participant) for x in "abc"))
     if not sheets:
         sheets = [s.strip() for s in re.split(r"[,; ]+", col(forms.b, "Sheet IDs used")) if s.strip()]
     if not sheets:

@@ -1,6 +1,6 @@
 """The campaign data folder (T7.0 §4.2): one place for scans, photos and Beam Pro runs, analysed as they arrive.
 
-Layout under the root (default ``python/campaign_runs/``, gitignored)::
+Layout under the root (``$EYELAB_CAMPAIGN_DATA``, else ``python/campaign_runs/``, gitignored; ``data_root``)::
 
     scans/            flatbed scans of used sheets: PNG or TIFF, 600 dpi, greyscale (final numbers)
     photos/           phone or Beam Pro camera photos of used sheets (live estimate); optional photos/camera.yaml
@@ -30,7 +30,9 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-DEFAULT_ROOT = Path(__file__).resolve().parent.parent / "campaign_runs"
+from .data_root import default_root as _default_root
+
+DEFAULT_ROOT = _default_root()
 SUBDIRS = ("scans", "photos", "runs", "results")
 IMAGE_EXT = {".png", ".tif", ".tiff", ".jpg", ".jpeg", ".bmp", ".pgm"}
 REFUSED_EXT = {".pdf": "PDF: save the scan as PNG or TIFF (lossless) instead",

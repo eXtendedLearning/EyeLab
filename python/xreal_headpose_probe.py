@@ -2,7 +2,7 @@
 """Stage S3b - licence gate, perception enumeration, and the head-pose recording.
 
 Run these with the glasses on USB and nothing else holding the SDK
-(``xreal_shutdown.bat`` first if unsure). None of them needs Nebula.
+(``tools\\xreal_shutdown.bat`` first if unsure). None of them needs Nebula.
 
 **1. Gate discriminator** - seconds, no motion, nothing started::
 
@@ -115,7 +115,7 @@ def run_isolated(spec: dict, timeout_s: float, label: str) -> dict:
     return run_json_worker(
         [sys.executable, str(Path(__file__).resolve()), _WORKER_FLAG, json.dumps(spec)],
         timeout_s, label=label,
-        hang_hint="run xreal_shutdown.bat, replug the glasses and retry",
+        hang_hint="run tools\\xreal_shutdown.bat, replug the glasses and retry",
     )
 
 

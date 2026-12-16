@@ -1,4 +1,4 @@
-# EyeLab v<!-- eyelab-version -->0.5.022<!-- /eyelab-version -->
+# EyeLab v<!-- eyelab-version -->0.5.023<!-- /eyelab-version -->
 
 **EyeLab** is an XR-based spatial localization system designed to assist engineers performing
 Experimental Modal Analysis (EMA) impact hammer testing. It overlays the measurement geometry
@@ -35,28 +35,24 @@ Current XREAL planning lives in `CONTEXT.md`, `docs/adr/`, and `docs/tasks/`.
 
 ```
 EyeLab/
-├── run_eyelab.bat           Windows launcher: checks Python, creates venv, installs deps, starts GUI
-├── campaign.bat            Campaign 0.5 hits GUI: watches python/campaign_runs, analyses scans, photos, trials
-├── python/
-│   ├── requirements.txt     Pinned dependency floors
-│   ├── eyelab_gui.py        Tkinter GUI — main entry point
-│   ├── pose_estimator.py    ArUco detection + pose estimation pipeline
-│   ├── registration.py      Kabsch-based UNV ↔ camera registration
-│   ├── calibrate.py         ChArUco calibration helpers (load / save / board factory)
-│   ├── webcam_pipeline.py   Standalone CLI pipeline (no GUI)
-│   ├── generate_markers.py  Printable ArUco sheet generator
-│   ├── unv_to_json.py       UNV → JSON converter (CLI)
-│   ├── generate_test_unv.py Synthetic UNV file generator (for testing)
-│   ├── test_env.py          Dev-environment smoke test
-│   ├── board_config.yaml    Multi-face ArUco board layout
-│   └── wireframe.json       Placeholder geometry for the standalone pipeline
-├── eyelab_xreal/            Unity project for the XREAL One Pro + Eye port
-│   ├── Assets/              Tracked Unity assets and scenes
-│   ├── Packages/            Tracked manifest/lock files; local XREAL SDK folder is ignored
-│   └── ProjectSettings/     Tracked Unity project settings
-├── docs/                    Public-safe engineering docs, ADRs, and implementation checklists
-└── .docs/                   Private project specification & per-task design notes (not tracked)
+├── README.md, CHANGELOG.md, CONTEXT.md (verified facts), AGENTS.md (working rules), LICENSE
+├── run_eyelab.bat           webcam GUI launcher (venv, deps, GUI)
+├── campaign.bat             campaign 0.5 hits GUI on the campaign data folder
+├── beampro.bat, validation.bat   Beam Pro and validation launchers
+├── python/                  Python code: webcam pipeline, GUI, validation/, campaign/, xreal_gates/, tests (test_*.py)
+│   └── config/              cameras, markers, geometry, targets, campaign sheet definitions
+├── eyelab_xreal/            Unity project for XREAL One Pro + Eye on the Beam Pro (Assets, Packages, ProjectSettings)
+├── native/eyelab_aruco/     native ArUco plugin for Android (OpenCV Android SDK)
+├── unity_projects/xreal_pc_gates/   PC-beta gate project (paused 2026-11-10, not used by the campaign)
+├── tools/                   build, version, adb pull and patch scripts
+├── experiment/              what is needed to run the study again: protocol and guide, sheets, questionnaires, calibration prints
+├── docs/                    engineering docs (start at docs/README.md), ADRs, task files, wiki
+└── vendor/                  local SDKs (README only is tracked)
 ```
+
+Not in the repository (gitignored): the campaign data folder (`$EYELAB_CAMPAIGN_DATA`, else
+`python/campaign_runs/`), Beam Pro and validation runs (`python/beampro_runs/`, `python/validation_runs/`),
+`venv/`, and the private notes in `.docs/`.
 
 Unity-generated folders such as `Library/`, `Logs/`, `Temp/`, `UserSettings/`,
 C# project files, builds, and local vendor SDK bundles are ignored. Commit Unity

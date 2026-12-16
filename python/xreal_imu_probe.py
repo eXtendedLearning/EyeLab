@@ -2,7 +2,7 @@
 """Stage S3 — record the glasses' IMU and characterise it.
 
 Two protocols, both with the glasses on USB and nothing else running
-(``xreal_shutdown.bat`` first if unsure):
+(``tools\\xreal_shutdown.bat`` first if unsure):
 
 **Rest** — timing, bias, noise, accelerometer unit, gravity axis::
 
@@ -83,7 +83,7 @@ def run_isolated(duration_s: float, csv_path: Path, entry: str,
     return run_json_worker(
         [sys.executable, str(Path(__file__).resolve()), _WORKER_FLAG, json.dumps(spec)],
         duration_s + STARTUP_ALLOWANCE_S, label="S3 IMU recording",
-        hang_hint="run xreal_shutdown.bat, replug the glasses and retry",
+        hang_hint="run tools\\xreal_shutdown.bat, replug the glasses and retry",
     )
 
 

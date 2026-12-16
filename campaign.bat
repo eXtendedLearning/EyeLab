@@ -1,6 +1,6 @@
 @echo off
 setlocal
-REM EyeLab campaign 0.5 - hits GUI: watches the campaign data folder (default python\campaign_runs),
+REM EyeLab campaign 0.5 - hits GUI: watches the campaign data folder (default %EYELAB_CAMPAIGN_DATA%, else python\campaign_runs),
 REM analyses every new scan, photo or Beam Pro trial and shows the results as they arrive.
 REM Guide: docs\tasks\T7.0-campaign-0.5.md section 14.5
 

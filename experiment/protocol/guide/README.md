@@ -8,11 +8,11 @@ cd python
 python -m campaign guide
 ```
 
-This writes `python/campaign_runs/EyeLab_experimenter_guide.pdf` (gitignored).
+This writes `EyeLab_experimenter_guide.pdf` in the campaign data folder (`$EYELAB_CAMPAIGN_DATA`, else `python/campaign_runs/`; gitignored).
 
 **Links and QR codes:**
 - The form links and the IPD page are not in this repository, because it is public: anyone could fill in the forms.
-- They are read from `python/campaign_runs/forms/links.json` (gitignored), in this form:
+- They are read from `questionnaires/links.json` in the campaign data folder (gitignored), in this form:
 
   ```json
   {"form_a": {"url": "https://example.org/...", "caption": "Form A - before the session"},
@@ -25,7 +25,7 @@ This writes `python/campaign_runs/EyeLab_experimenter_guide.pdf` (gitignored).
 ## Images (to be drawn)
 
 **What a slot is:** each `> IMAGE NN_name.png | height | description` line in `GUIDE.md` is a slot. Until
-`images/NN_name.png` exists, the PDF draws a blank frame of that height, in mm, with the description under it. Once
+`images/NN_name.png` exists (`images/` is local, gitignored), the PDF draws a blank frame of that height, in mm, with the description under it. Once
 the file is there, it is placed in the frame and the description becomes its caption.
 
 **Format:**
@@ -38,7 +38,7 @@ the file is there, it is placed in the frame and the description becomes its cap
   go-ahead to capture them, because a screen capture acts outside the EyeLab app (AGENTS.md). Annotate them
   afterwards.
 - **Schemes and isometric views** (02, 05, 10, 14, 15, 18) are drawings: no photographs of real people.
-- **Slot 05** can start from `docs/campaign_printables/session_workflow.png` (`python -m campaign flow`).
+- **Slot 05** can start from `experiment/protocol/session_workflow.png` (`python -m campaign flow`).
 - **Photographs of the kit and the sheets** (01, 03, 16, 17) can be taken by Jack, or drawn instead.
 
 `python -m campaign guide` then rebuilds the PDF with whatever images exist.

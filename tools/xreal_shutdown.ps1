@@ -17,7 +17,7 @@
     disabled or removed in Device Manager. Unplugging is the only reliable
     "disconnect" - a software disable would persist until re-enabled.
 
-    Run via xreal_shutdown.bat (double-click). No admin needed, except to
+    Run via tools\xreal_shutdown.bat (double-click). No admin needed, except to
     kill processes that were themselves started elevated.
 
 .PARAMETER NoWait

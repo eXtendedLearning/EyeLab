@@ -7,7 +7,7 @@ The XREAL port reuses the same targets, recorder and analysis once a camera
 feed exists (ADR-003).
 
 Code: `python/validation/` (`python -m validation --help`). Printable PDFs:
-`docs/validation_printables/`; targets, marker configs, geometries and camera
+`experiment/calibration/plates/`; targets, marker configs, geometries and camera
 calibrations: the shared tree under `python/config/` (`eyelab_paths.py`),
 the same files the GUI uses. Replaces the first draft that lived in
 `docs/validation_tmp/` (review: units in mm against the repo invariant, ground
@@ -86,7 +86,7 @@ With a ±1 mm instrument the results stay valid as measurements but cannot
 show sub-mm accuracy; report them with their U. `summary.json` carries
 `ground_truth_U_mm` and `ground_truth_tur_1mm`.
 
-## Printables (`docs/validation_printables/`) and derived files (`python/config/`)
+## Printables (`experiment/calibration/plates/`) and derived files (`python/config/`)
 
 | File | Use |
 |---|---|
@@ -100,7 +100,7 @@ Camera calibration uses EyeLab's own ChArUco board (5×7, 25 mm squares,
 validation board.
 
 Regenerate with `python -m validation make-plates` (PDFs to
-`docs/validation_printables`, the rest to `python/config/`)
+`experiment/calibration/plates`, the rest to `python/config/`)
 (`--marker-size-mm 40` for the 512×378 XREAL Eye feed).
 
 Printing: A4 landscape, **100 % / actual size**, no fit or shrink, best quality,

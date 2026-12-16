@@ -1,6 +1,6 @@
-"""The experimenter's guide as a PDF, from ``docs/campaign_guide/GUIDE.md`` (T7.0 §14.21).
+"""The experimenter's guide as a PDF, from ``experiment/protocol/guide/GUIDE.md`` (T7.0 §14.21).
 
-    python -m campaign guide [--links python/campaign_runs/forms/links.json] [--images docs/campaign_guide/images]
+    python -m campaign guide [--links <data folder>/questionnaires/links.json] [--images experiment/protocol/guide/images]
 
 The source is a small Markdown subset, readable on GitHub as it is:
 
@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Dict, List
 
 REPO = Path(__file__).resolve().parents[2]
-SOURCE = REPO / "docs" / "campaign_guide" / "GUIDE.md"
+SOURCE = REPO / "experiment" / "protocol" / "guide" / "GUIDE.md"
 
 
 def load_links(path: Path) -> Dict[str, dict]:

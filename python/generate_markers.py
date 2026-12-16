@@ -25,7 +25,7 @@ MARKER_SIZE_MM = 20.0                  # Default physical marker edge length (mm
 GRID_SPACING_MM = 26.0                 # Default grid spacing on the printed sheet (mm)
 # Physical border between markers: 26 - 20 = 6 mm gap => 3 mm quiet zone each side.
 #
-# 20 mm is the project standard and matches output/pdf/aruco_markers_20mm_A4.pdf.
+# 20 mm is the project standard and matches experiment/calibration/boards/aruco_markers_20mm_A4.pdf.
 # It is only a DEFAULT: each structure stores its own size in that structure's
 # marker config (defaultMarkerSizeMm), and individual markers may override it
 # (MarkerCorrespondence.marker_size_mm). Whatever is configured must match the

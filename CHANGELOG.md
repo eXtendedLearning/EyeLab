@@ -8,12 +8,22 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.022<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.023<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
 
 ## [Unreleased]
+
+### Changed
+
+- (0.5.023) Repository layout for the paper: everything needed to run campaign 0.5 again is in `experiment/`
+  (`protocol/` flow chart and experimenter's guide, `sheets/` printables, `questionnaires/` item lists,
+  `calibration/` ChArUco/ArUco boards and validation plates A/L); `docs/campaign_printables`, `docs/campaign_guide`,
+  `docs/validation_printables` and `output/pdf` are gone, the code defaults follow. The campaign data folder can live
+  off the repository: `EYELAB_CAMPAIGN_DATA` (else `python/campaign_runs`) for `python -m campaign`, `campaign.bat`
+  and `tools/pull_campaign.ps1`; the GUI falls back to it when its remembered folder was moved. Questionnaire files
+  in the data folder go under `questionnaires/` (`forms/` still read). `xreal_shutdown.bat` moved to `tools/`.
 
 ### Fixed
 

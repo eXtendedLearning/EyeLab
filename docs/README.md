@@ -26,9 +26,6 @@ docs/
 ├── NEBULA-WINDOWS-AUDIT-2026-09-21.md           # Windows native route (historical; cited by python/xreal_native*.py)
 ├── validation.md                                # baseline validation protocol (python/validation/)
 ├── validation-campaign.md                       # step-by-step campaign guide (validation.bat)
-├── validation_printables/                       # plate A/L PDFs
-├── campaign_printables/                         # campaign 0.5 sheets: A40, T, P, M PDFs (python -m campaign sheets)
-├── aruco_marker_best_practices.pdf
 ├── wiki/                                        # EN/IT project wiki
 ├── adr/
 │   ├── 0001-opencv-bridging-staircase.md        # accepted

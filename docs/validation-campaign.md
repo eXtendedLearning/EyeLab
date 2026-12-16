@@ -30,7 +30,7 @@ the EyeLab GUI, all under `python/config/` (`python/eyelab_paths.py`):
 | `targets/` | validation ground truth, nominal and measured |
 | `active.json` | which profile / markers / geometry the GUI opens with (local, git-ignored) |
 
-`docs/validation_printables/` holds only the plate PDFs. The ChArUco
+`experiment/calibration/plates/` holds only the plate PDFs. The ChArUco
 calibration board is the one EyeLab already uses (5×7, 25 mm squares, 19 mm
 markers, DICT_4X4_50): there is no separate validation board. A calibration
 made in the GUI and one made from this menu are the same file.

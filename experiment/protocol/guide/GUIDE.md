@@ -6,7 +6,7 @@ so that an experimenter who did not build the system can follow it. Background a
 
 <!-- Links ({{form_a}} ...) and the QR codes come from python/campaign_runs/forms/links.json, which is gitignored:
      the repository is public. Image slots: "> IMAGE file | height mm | description"; drop the file into
-     docs/campaign_guide/images/ and run `python -m campaign guide` again. -->
+     experiment/protocol/guide/images/ and run `python -m campaign guide` again. -->
 
 **The session in one line:** Form A on the Surface, glasses on, visual test (and trim if needed), one practice sheet,
 five or six sheets hit with the mock hammer (printed and AR), Form B asked aloud, symptoms, goodbye with the Form C
@@ -64,7 +64,7 @@ link by e-mail. **Promise the participant 60 minutes and book 65-minute slots.**
 P2 is always fourth. **M4 runs only if the clock reads less than 48 minutes when the fifth sheet is done.** This keeps
 the 60-minute promise.
 
-> IMAGE 05_sheet_order.png | 75 | Infographic of the session as a vertical flow with minutes: Form A, glasses and ID, visual test (OK / trim / calibrate), T practice, then the five sheets for odd and even IDs in two coloured lanes, the Form B (printed) stop after P2, the M4 decision diamond at 48 min, Form B (AR) after the last M, SSQ after, goodbye and Form C. The existing chart docs/campaign_printables/session_workflow.png can be the base.
+> IMAGE 05_sheet_order.png | 75 | Infographic of the session as a vertical flow with minutes: Form A, glasses and ID, visual test (OK / trim / calibrate), T practice, then the five sheets for odd and even IDs in two coloured lanes, the Form B (printed) stop after P2, the M4 decision diamond at 48 min, Form B (AR) after the last M, SSQ after, goodbye and Form C. The existing chart experiment/protocol/session_workflow.png can be the base.
 
 ---pagebreak---
 

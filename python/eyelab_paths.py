@@ -42,7 +42,7 @@ GEOMETRY_DIR = CONFIG_DIR / "geometry"
 TARGETS_DIR = CONFIG_DIR / "targets"
 ACTIVE_FILE = CONFIG_DIR / "active.json"
 
-PRINTABLES_DIR = REPO_DIR / "docs" / "validation_printables"   # PDFs only
+PRINTABLES_DIR = REPO_DIR / "experiment" / "calibration" / "plates"   # PDFs only
 TEST_ASSETS_DIR = REPO_DIR / "test_assets"                       # unit-test fixtures
 VALIDATION_RUNS_DIR = PYTHON_DIR / "validation_runs"
 

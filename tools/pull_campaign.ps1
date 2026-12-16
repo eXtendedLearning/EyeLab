@@ -13,7 +13,7 @@ Nothing on the device is changed or deleted. Run it after each participant (abou
 
   powershell -ExecutionPolicy Bypass -File tools\pull_campaign.ps1 [-Root <folder>] [-Serial <ip:port>] [-Since 20261202] [-All]
 
--Root:   the campaign data folder (default python\campaign_runs, the one campaign.bat watches by default).
+-Root:   the campaign data folder (default $env:EYELAB_CAMPAIGN_DATA, else python\campaign_runs: the one campaign.bat watches by default).
 -Serial: the adb device; default the only one `adb devices` lists as "device".
 -Since:  only runs started on or after this day (yyyyMMdd), e.g. to leave the pre-campaign runs on the device.
 -All:    every run kind, also the T6 probe runs (timecode, sync, eyecal, ...), which campaign.bat does not use.
@@ -52,6 +52,7 @@ function Invoke-Adb { & $adb -s $Serial @args 2>&1 }
 function Get-RemoteList($path) { @(Invoke-Adb shell ls $path | ForEach-Object { "$_".Trim() } | Where-Object { $_ }) }
 
 # --- local folders
+if (-not $Root) { $Root = $env:EYELAB_CAMPAIGN_DATA }
 if (-not $Root) { $Root = Join-Path $PSScriptRoot "..\python\campaign_runs" }
 $Root = [System.IO.Path]::GetFullPath($Root)
 $localRuns = Join-Path $Root "runs\BeamProRuns"

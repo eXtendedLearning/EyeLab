@@ -6,8 +6,11 @@ import json
 import sys
 from pathlib import Path
 
+from campaign.data_root import default_root
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
+DATA = default_root()
 
 
 def cmd_sheets(a) -> int:
@@ -202,49 +205,49 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m campaign")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sheets", help="check, export sheet JSONs and A40 target, write the print PDFs")
-    s.add_argument("--pdf-dir", default=str(REPO / "docs" / "campaign_printables"))
+    s.add_argument("--pdf-dir", default=str(REPO / "experiment" / "sheets"))
     s.add_argument("--json-dir", default=str(HERE.parent / "config" / "campaign" / "sheets"))
     s.add_argument("--dpi", type=int, default=600)
     s.add_argument("--print", nargs="*", default=["T:1-9", "P:11-27", "M:41-81"],
                    help="kind:first-end(exclusive) to put in the PDFs")
     s.add_argument("--no-pdf", action="store_true")
     c = sub.add_parser("c40", help="the C40 calibration crosshair sheet: JSON (analysis and Beam Pro) and PDF")
-    c.add_argument("--pdf-dir", default=str(REPO / "docs" / "campaign_printables"))
+    c.add_argument("--pdf-dir", default=str(REPO / "experiment" / "sheets"))
     c.add_argument("--json-dir", default=str(HERE.parent / "config" / "campaign" / "sheets"))
     c.add_argument("--unity-dir", default=str(REPO / "eyelab_xreal" / "Assets" / "EyeLab" / "Probes" / "Resources" / "campaign" / "sheets"))
     c.add_argument("--dpi", type=int, default=600)
     c.add_argument("--no-pdf", action="store_true")
     fl = sub.add_parser("flow", help="the session flow chart with times (T7.0 14.17)")
-    fl.add_argument("--out", default=str(REPO / "docs" / "campaign_printables" / "session_workflow.png"))
+    fl.add_argument("--out", default=str(REPO / "experiment" / "protocol" / "session_workflow.png"))
     fl.add_argument("--dpi", type=int, default=200)
     st = sub.add_parser("set", help="add plate_A40 to the Beam Pro frame set (then adb push it)")
     st.add_argument("--calib", default=str(HERE.parent / "config" / "cameras" / "beampro_eye.json"))
     h = sub.add_parser("hits", help="hit positions from scans, photos or Eye frames of used sheets")
     h.add_argument("images", nargs="+")
     h.add_argument("--sheet", help="sheet name (default: read the sheet-ID marker)")
-    h.add_argument("--out", default=str(REPO / "python" / "campaign_runs" / "hits"))
+    h.add_argument("--out", default=str(DATA / "hits"))
     h.add_argument("--ppmm", type=float, default=10.0, help="rectified pixels per mm")
     h.add_argument("--max-mm", type=float, default=40.0, help="largest hit error assigned to a target")
     h.add_argument("--calib", help="camera YAML (camera_matrix, dist_coeffs) to undistort a photo first")
     m = sub.add_parser("summary", help="hit errors pooled per participant, condition, display and source")
-    m.add_argument("--hits-dir", default=str(REPO / "python" / "campaign_runs" / "hits"))
-    m.add_argument("--map", default=str(REPO / "python" / "campaign_runs" / "sheets_used.csv"),
+    m.add_argument("--hits-dir", default=str(DATA / "hits"))
+    m.add_argument("--map", default=str(DATA / "sheets_used.csv"),
                    help="CSV sheet,participant,condition,display (written from the app's trial logs)")
     g = sub.add_parser("gui", help="the campaign data folder: auto-analysis and overview (campaign.bat)")
-    g.add_argument("--root", help="data folder (default: the last one used, else python/campaign_runs)")
+    g.add_argument("--root", help="data folder (default: the last one used, else $EYELAB_CAMPAIGN_DATA or python/campaign_runs)")
     w = sub.add_parser("watch", help="analyse what is new in the data folder once, without the GUI")
-    w.add_argument("--root", help="data folder (default python/campaign_runs)")
+    w.add_argument("--root", help="data folder (default $EYELAB_CAMPAIGN_DATA, else python/campaign_runs)")
     rp = sub.add_parser("report", help="two-page session report of one participant: time, hits, forms (T7.0 14.20)")
     rp.add_argument("participant", help="e.g. P13")
     rp.add_argument("--sheets", help="comma list (default: Form B's 'Sheet IDs used')")
     rp.add_argument("--as-ar", help="comma list of sheets to count as AR whatever the app logged")
-    rp.add_argument("--root", help="data folder (default python/campaign_runs)")
+    rp.add_argument("--root", help="data folder (default $EYELAB_CAMPAIGN_DATA, else python/campaign_runs)")
     rp.add_argument("--out", help="PDF path (default <root>/reports/<participant>_<day>_report.pdf)")
     gd = sub.add_parser("guide", help="the experimenter's guide PDF with QR codes and image slots (T7.0 14.21)")
-    gd.add_argument("--links", default=str(REPO / "python" / "campaign_runs" / "forms" / "links.json"),
+    gd.add_argument("--links", default=str(DATA / "questionnaires" / "links.json"),
                     help="JSON with the form and IPD links (gitignored: the repository is public)")
-    gd.add_argument("--images", default=str(REPO / "docs" / "campaign_guide" / "images"))
-    gd.add_argument("--out", default=str(REPO / "python" / "campaign_runs" / "EyeLab_experimenter_guide.pdf"))
+    gd.add_argument("--images", default=str(REPO / "experiment" / "protocol" / "guide" / "images"))
+    gd.add_argument("--out", default=str(DATA / "EyeLab_experimenter_guide.pdf"))
     a = ap.parse_args(argv)
     return {"sheets": cmd_sheets, "c40": cmd_c40, "flow": cmd_flow, "set": cmd_set, "hits": cmd_hits, "summary": cmd_summary, "gui": cmd_gui,
             "watch": cmd_watch, "report": cmd_report, "guide": cmd_guide}[a.cmd](a)

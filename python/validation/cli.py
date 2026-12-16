@@ -26,7 +26,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     m = sub.add_parser("make-plates", help="printable PDFs + nominal target/markers/UNV")
     m.add_argument("--out", default=None,
-                   help="PDF folder (default docs/validation_printables); target/markers/UNV go "
+                   help="PDF folder (default experiment/calibration/plates); target/markers/UNV go "
                         "to python/config/{targets,markers,geometry}")
     m.add_argument("--flat", action="store_true",
                    help="write every file into --out instead (experiments, nothing in config/)")

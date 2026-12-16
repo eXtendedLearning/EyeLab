@@ -544,7 +544,9 @@ def main(root: str = None) -> int:
         from eyelab_version import __version__ as version
     except ImportError:
         version = "?"
-    data_root = Path(root) if root else Path(_load_settings().get("root", St.DEFAULT_ROOT))
+    saved = _load_settings().get("root")
+    # a remembered folder that was moved away (e.g. to another drive) falls back to the default
+    data_root = Path(root) if root else (Path(saved) if saved and Path(saved).is_dir() else St.DEFAULT_ROOT)
     tkroot = tk.Tk()
     try:
         ttk.Style().theme_use("vista")

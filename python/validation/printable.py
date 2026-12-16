@@ -3,7 +3,7 @@
 ``write_plate_bundle`` writes, for one layout:
 
 - ``plate_<L>.pdf``            A4 landscape, 1:1, lossless bilevel raster
-                               (``docs/validation_printables``);
+                               (``experiment/calibration/plates``);
 - ``plate_<L>.target.json``    nominal ground truth, ``config/targets``
                                (``apply-measurements`` refines it);
 - ``plate_<L>.markers.json``   EyeLab marker config, ``config/markers``;

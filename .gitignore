@@ -114,3 +114,13 @@ native/eyelab_aruco/build-arm64/
 eyelab_xreal/Assets/Plugins/Android/libs/
 eyelab_xreal/Assets/Plugins/Android/libs.meta
 python/campaign_runs/
+
+# Local archive of superseded data, moved to another drive (cleanup 2026-12-11)
+_archive/
+
+# Campaign 0.5 analysis (analysis/campaign05): private until the anonymised data release,
+# its report and tables hold participant-level results. Data: $EYELAB_CAMPAIGN_DATA.
+analysis/campaign05/
+
+# Experimenter's guide photos (python -m campaign guide --images): local only
+experiment/protocol/guide/images/
