@@ -1,0 +1,29 @@
+{
+  "title": "EyeLab: XR-guided point localisation for impact-hammer experimental modal analysis",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Di Noto, Giacomo",
+      "affiliation": "Università Politecnica delle Marche (UnivPM); Università di Modena e Reggio Emilia (UniMORE)",
+      "orcid": "0009-0003-1947-0395"
+    },
+    {
+      "name": "Paone, Nicola",
+      "affiliation": "Università Politecnica delle Marche (UnivPM), DIISM",
+      "orcid": "0000-0002-1228-8967"
+    },
+    {
+      "name": "Martarelli, Milena",
+      "affiliation": "Università Politecnica delle Marche (UnivPM), DIISM",
+      "orcid": "0000-0002-7447-6541"
+    }
+  ],
+  "keywords": [
+    "augmented reality",
+    "experimental modal analysis",
+    "impact hammer testing",
+    "ArUco",
+    "XREAL"
+  ]
+}

@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this software or its data, please cite it as below."
+title: "EyeLab: XR-guided point localisation for impact-hammer experimental modal analysis"
+type: software
+authors:
+  - family-names: "Di Noto"
+    given-names: "Giacomo"
+    orcid: "https://orcid.org/0009-0003-1947-0395"
+    affiliation: "Università Politecnica delle Marche (UnivPM); Università di Modena e Reggio Emilia (UniMORE)"
+  - family-names: "Paone"
+    given-names: "Nicola"
+    affiliation: "Università Politecnica delle Marche (UnivPM), DIISM"
+    orcid: "https://orcid.org/0000-0002-1228-8967"
+  - family-names: "Martarelli"
+    given-names: "Milena"
+    affiliation: "Università Politecnica delle Marche (UnivPM), DIISM"
+    orcid: "https://orcid.org/0000-0002-7447-6541"
+repository-code: "https://github.com/eXtendedLearning/EyeLab"
+license: MIT
+keywords:
+  - augmented reality
+  - experimental modal analysis
+  - impact hammer testing
+  - ArUco
+  - XREAL

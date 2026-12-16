@@ -8,12 +8,18 @@ Versions are `MAJOR.MINOR.BUILD` (e.g. `0.2.014`): BUILD is a development counte
 Versioning (zero-padded BUILD). The source is `python/eyelab_version.py`;
 policy in [`docs/VERSIONING.md`](docs/VERSIONING.md).
 
-**Current build: <!-- eyelab-version -->0.5.024<!-- /eyelab-version -->** (stamped by
+**Current build: <!-- eyelab-version -->0.5.025<!-- /eyelab-version -->** (stamped by
 `tools/bump_version.py`; do not edit by hand). Builds before 0.2.001 carried no number.
 New entries under `[Unreleased]` may be tagged with the build that introduced
 them, e.g. `(0.2.014)`, so a feature can be found with `git log --grep "^0.2.014 "`.
 
 ## [Unreleased]
+
+### Added
+
+- (0.5.025) Release metadata for the paper: `CITATION.cff` (authors with ORCIDs), `.zenodo.json` for the
+  release DOI, `LICENSE-DATA.md` (CC BY 4.0 for experimental materials and released data); `LICENSE` copyright
+  now Giacomo Di Noto, UnivPM - UniMORE; README states the licences and how to cite.
 
 ### Changed
 

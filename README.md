@@ -1,4 +1,4 @@
-# EyeLab v<!-- eyelab-version -->0.5.024<!-- /eyelab-version -->
+# EyeLab v<!-- eyelab-version -->0.5.025<!-- /eyelab-version -->
 
 **EyeLab** is an XR-based spatial localization system designed to assist engineers performing
 Experimental Modal Analysis (EMA) impact hammer testing. It overlays the measurement geometry
@@ -146,4 +146,8 @@ Phase 1 (Webcam MVP) — feature complete. See `CHANGELOG.md` for release histor
 
 ## License
 
-To be determined.
+Code: MIT (`LICENSE`). Experimental materials and released data: CC BY 4.0 (`LICENSE-DATA.md`).
+
+## How to cite
+
+See `CITATION.cff` (GitHub shows it as "Cite this repository").
